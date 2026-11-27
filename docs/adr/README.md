@@ -1,0 +1,11 @@
+# Architecture decision records
+
+Decisions are recorded as [MADR](https://adr.github.io/madr/) 4.0.0
+records. `template.md` is MADR's full template, trimmed to three
+front-matter fields and wrapped at 80 columns; MADR is licensed MIT or
+CC0. Start a record with `/write-adr <title>`, and see
+[ADR-0001](0001-architecture-decision-records.md) for the rules.
+
+| # | Title | Status | Date |
+| --- | --- | --- | --- |
+| [0001](0001-architecture-decision-records.md) | Architecture decision records | accepted | 2026-11-26 |
