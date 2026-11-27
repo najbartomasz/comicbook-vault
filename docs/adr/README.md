@@ -9,3 +9,4 @@ CC0. Start a record with `/write-adr <title>`, and see
 | # | Title | Status | Date |
 | --- | --- | --- | --- |
 | [0001](0001-architecture-decision-records.md) | Architecture decision records | accepted | 2026-11-26 |
+| [0002](0002-commit-message-convention.md) | Commit message convention | accepted | 2026-11-27 |
