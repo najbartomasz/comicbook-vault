@@ -1,0 +1,17 @@
+{
+    "name": "@cbv/source",
+    "version": "0.0.0",
+    "scripts": {},
+    "private": true,
+    "dependencies": {},
+    "devDependencies": {
+        "@nx/js": "24.0.6",
+        "@nx/workspace": "24.0.6",
+        "nx": "24.0.6",
+        "typescript": "~6.0.3"
+    },
+    "packageManager": "pnpm@11.28.11",
+    "engines": {
+        "node": ">=24 <25"
+    }
+}
