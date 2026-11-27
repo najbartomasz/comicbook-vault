@@ -13,3 +13,20 @@ Bootstrapping. Follow `docs/bootstrap-plan.md` in order.
 
 - Commit secrets.
 - Commit files under `data/`.
+
+## Decisions
+
+Decisions live in `docs/adr/`, and the rules for writing them are in
+`docs/adr/0001-architecture-decision-records.md`. Accepted ADRs are never
+edited, except for the status line when a new ADR supersedes them.
+
+## Commits
+
+Follow `docs/adr/0002-commit-message-convention.md`:
+
+- The header is `type(scope): description`. The scope is required. The
+  description has at most 50 characters.
+- The body is required. It says what changed and why, and it is wrapped at
+  72 columns.
+- Allowed scopes: `repo`, `adr`, `web`, `api`, `web-e2e`, `core-ui`,
+  `db-schema`, `archkit`, `ci`, `release`, `deps`, `openspec`.
