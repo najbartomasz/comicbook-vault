@@ -1,10 +1,11 @@
-// Scaffolds a numbered ADR: copies docs/adr/template.md to the next numbered
-// file in docs/adr and adds the new record's row to the table in
-// docs/adr/README.md. It does only that; the decision itself is written by
-// hand. The rules it follows are in
-// docs/adr/0001-architecture-decision-records.md.
+// Creates a numbered ADR from docs/adr/template.md in the next free number of
+// docs/adr and adds the new record's row to the table in docs/adr/README.md.
+// With --stdin it reads the ADR's text as JSON, one Markdown string per
+// section, and puts each into its section of the template; without it, it
+// copies the template with only the title, date and status filled in. The
+// rules it follows are in docs/adr/0001-architecture-decision-records.md.
 //
-// Usage: node tools/new-adr.mjs <title> [--dir <folder>]
+// Usage: node tools/new-adr.mjs <title> [--stdin] [--dir <folder>]
 // Tests: node --test tools/new-adr.spec.mjs
 //
 // The decisions are made by pure functions that only turn values into new
@@ -21,7 +22,22 @@ const TEMPLATE_FILE_NAME = 'template.md';
 const INDEX_FILE_NAME = 'README.md';
 const ADR_FILE_NAME_PATTERN = /^(\d{4})-.+\.md$/;
 const NEW_ADR_STATUS = 'proposed';
-const USAGE = 'usage: node tools/new-adr.mjs <title> [--dir <folder>]';
+// The template heading that each section of the ADR text goes under.
+const SECTION_HEADINGS = {
+    context: '## Context and Problem Statement',
+    decisionDrivers: '## Decision Drivers',
+    consideredOptions: '## Considered Options',
+    decisionOutcome: '## Decision Outcome',
+    consequences: '### Consequences',
+    confirmation: '### Confirmation',
+    prosAndCons: '## Pros and Cons of the Options',
+    moreInformation: '## More Information',
+};
+const COMMENT_LINE_PATTERN = /^<!--.*-->$/;
+const USAGE = 'usage: node tools/new-adr.mjs <title> [--stdin] [--dir <folder>]';
+const DECISION_MAKERS_KEY = 'decisionMakers';
+// What every ADR text must have; the other sections are optional.
+const REQUIRED_TEXT_KEYS = [DECISION_MAKERS_KEY, 'context', 'consideredOptions', 'decisionOutcome'];
 
 /**
  * Something the script refuses to do, such as a bad title or a template it
@@ -37,10 +53,11 @@ class Refusal extends Error {}
  * It reads the folder, asks planNewAdr what to write, and only then writes, so
  * a refusal leaves the folder as it was. Returns the path of the new file.
  */
-export function createAdr(adrFolder, rawTitle, date) {
+export function createAdr(adrFolder, rawTitle, date, sections = {}) {
     const indexPath = path.join(adrFolder, INDEX_FILE_NAME);
     const plan = planNewAdr({
         rawTitle,
+        sections,
         today: formatDate(date),
         existingFileNames: fs.readdirSync(adrFolder),
         templateContent: fs.readFileSync(path.join(adrFolder, TEMPLATE_FILE_NAME), 'utf8'),
@@ -60,16 +77,51 @@ export function createAdr(adrFolder, rawTitle, date) {
  * the folder holds now. Returns the new file's name and content, and the index
  * with its new row. Throws a Refusal when it can't.
  */
-function planNewAdr({ rawTitle, today, existingFileNames, templateContent, indexContent }) {
+function planNewAdr({
+    rawTitle,
+    sections,
+    today,
+    existingFileNames,
+    templateContent,
+    indexContent,
+}) {
     const { heading, slug } = describeTitle(rawTitle);
+    checkText(sections);
     const number = nextAdrNumber(existingFileNames);
     const fileName = `${number}-${slug}.md`;
     const newRow = `| [${number}](${fileName}) | ${heading} | ${NEW_ADR_STATUS} | ${today} |`;
     return {
         fileName,
-        fileContent: fillTemplate(templateContent, { heading, today }),
+        fileContent: fillTemplate(templateContent, { heading, today, sections }),
         indexContent: addIndexRow(indexContent, newRow),
     };
+}
+
+/**
+ * Checks the text given for the ADR. No text at all is fine: the template is
+ * then copied as it is. Otherwise every key must be a known one holding text
+ * that is not empty, and the required keys must be there.
+ */
+function checkText(sections) {
+    const keys = Object.keys(sections);
+    if (keys.length === 0) {
+        return;
+    }
+    const knownKeys = [DECISION_MAKERS_KEY, ...Object.keys(SECTION_HEADINGS)];
+    const unknownKey = keys.find((key) => !knownKeys.includes(key));
+    if (unknownKey !== undefined) {
+        throw new Refusal(`the text has an unknown section "${unknownKey}"`);
+    }
+    const badKey = keys.find(
+        (key) => typeof sections[key] !== 'string' || sections[key].trim() === '',
+    );
+    if (badKey !== undefined) {
+        throw new Refusal(`the text of "${badKey}" must be text that is not empty`);
+    }
+    const missingKey = REQUIRED_TEXT_KEYS.find((key) => !(key in sections));
+    if (missingKey !== undefined) {
+        throw new Refusal(`the text has no "${missingKey}", which every ADR needs`);
+    }
 }
 
 /** Checks a title and returns its heading text and its file-name slug. */
@@ -107,14 +159,84 @@ function makeSlug(title) {
         .replace(/^-+|-+$/g, '');
 }
 
-/** The template with exactly three lines changed: status, date and heading. */
-function fillTemplate(templateContent, { heading, today }) {
+/**
+ * The template with its status, date and heading lines changed, and the body
+ * of each given section replaced by its text.
+ */
+function fillTemplate(templateContent, { heading, today, sections }) {
     const edits = [
         { pattern: /^status:/, newLine: `status: ${NEW_ADR_STATUS}`, missing: '"status:" line' },
         { pattern: /^date:/, newLine: `date: ${today}`, missing: '"date:" line' },
         { pattern: /^# /, newLine: `# ${heading}`, missing: '"#" heading' },
     ];
-    return edits.reduce(replaceFirstTemplateLine, templateContent.split('\n')).join('\n');
+    const decisionMakersEdits = DECISION_MAKERS_KEY in sections
+        ? [
+              {
+                  pattern: /^decision-makers:/,
+                  newLine: `decision-makers: ${sections[DECISION_MAKERS_KEY]}`,
+                  missing: '"decision-makers:" line',
+              },
+          ]
+        : [];
+    const editedLines = [...edits, ...decisionMakersEdits].reduce(
+        replaceFirstTemplateLine,
+        templateContent.split('\n'),
+    );
+    const sectionEntries = Object.entries(sections).filter(([key]) => key !== DECISION_MAKERS_KEY);
+    const filledLines = sectionEntries.reduce(replaceSectionBody, editedLines);
+    const hasText = Object.keys(sections).length > 0;
+    return (hasText ? removeUnusedParts(filledLines, sections) : filledLines).join('\n');
+}
+
+/**
+ * The lines without the sections that were not given and without the
+ * template's comment lines, which only guide whoever fills the template in.
+ */
+function removeUnusedParts(lines, sections) {
+    const omittedSectionKeys = Object.keys(SECTION_HEADINGS).filter(
+        (sectionKey) => !(sectionKey in sections),
+    );
+    return omittedSectionKeys
+        .reduce(removeSection, lines)
+        .filter((line) => !COMMENT_LINE_PATTERN.test(line));
+}
+
+/**
+ * A copy of the template's lines with one section removed: its heading and its
+ * body. The comment line above the heading goes with the other comments.
+ */
+function removeSection(lines, sectionKey) {
+    const { headingIndex, bodyEnd } = locateSection(lines, sectionKey);
+    return lines.toSpliced(headingIndex, bodyEnd - headingIndex);
+}
+
+/**
+ * A copy of the template's lines with the body under one section's heading
+ * replaced by `text`.
+ */
+function replaceSectionBody(lines, [sectionKey, text]) {
+    const { headingIndex, bodyEnd } = locateSection(lines, sectionKey);
+    const bodyLength = bodyEnd - headingIndex - 1;
+    return lines.toSpliced(headingIndex + 1, bodyLength, '', ...text.split('\n'), '');
+}
+
+/**
+ * Where a section sits in the template: the index of its heading and the
+ * index where its body ends. The body ends at the next section heading, so
+ * the placeholder headings of a section's own options belong to it, and a
+ * comment line right above that next heading does not.
+ */
+function locateSection(lines, sectionKey) {
+    const sectionHeading = SECTION_HEADINGS[sectionKey];
+    const headingIndex = lines.indexOf(sectionHeading);
+    if (headingIndex === -1) {
+        throw new Refusal(`${TEMPLATE_FILE_NAME} has no "${sectionHeading}" heading`);
+    }
+    const sectionHeadings = Object.values(SECTION_HEADINGS);
+    const nextHeadingIndex = lines.findIndex(
+        (line, lineIndex) => lineIndex > headingIndex && sectionHeadings.includes(line),
+    );
+    return { headingIndex, bodyEnd: findBodyEnd(lines, nextHeadingIndex) };
 }
 
 /** A copy of the template's lines with the first line the edit matches replaced. */
@@ -124,6 +246,18 @@ function replaceFirstTemplateLine(lines, { pattern, newLine, missing }) {
         throw new Refusal(`${TEMPLATE_FILE_NAME} has no ${missing}`);
     }
     return lines.with(lineIndex, newLine);
+}
+
+/**
+ * Where a section's body ends, given the index of the next section heading
+ * (-1 for none): at that heading, or at the comment line right above it.
+ */
+function findBodyEnd(lines, nextHeadingIndex) {
+    if (nextHeadingIndex === -1) {
+        return lines.length;
+    }
+    const hasCommentAbove = COMMENT_LINE_PATTERN.test(lines[nextHeadingIndex - 1]);
+    return hasCommentAbove ? nextHeadingIndex - 1 : nextHeadingIndex;
 }
 
 /** The index with `newRow` added right below the last line of its table. */
@@ -146,6 +280,24 @@ function formatDate(date) {
 
 // The command line.
 
+/** The ADR text from the JSON that was given, or a Refusal when it isn't a JSON object. */
+function parseText(jsonText) {
+    const parsedText = parseJson(jsonText);
+    if (parsedText === null || typeof parsedText !== 'object' || Array.isArray(parsedText)) {
+        throw new Refusal('the text on standard input must be a JSON object');
+    }
+    return parsedText;
+}
+
+/** The value in jsonText, or a Refusal that says it is not valid JSON. */
+function parseJson(jsonText) {
+    try {
+        return JSON.parse(jsonText);
+    } catch (error) {
+        throw new Refusal(`the text on standard input is not valid JSON: ${error.message}`);
+    }
+}
+
 /**
  * Runs the command line and returns the exit code. A Refusal, a file-system
  * error (ENOENT, EACCES) and an argument error all carry a message the user
@@ -156,14 +308,18 @@ function runCli(commandLineArguments) {
     try {
         const { values, positionals } = parseArgs({
             args: commandLineArguments,
-            options: { dir: { type: 'string', default: DEFAULT_ADR_FOLDER } },
+            options: {
+                dir: { type: 'string', default: DEFAULT_ADR_FOLDER },
+                stdin: { type: 'boolean', default: false },
+            },
             allowPositionals: true,
         });
         if (positionals.length === 0) {
             console.error(USAGE);
             return 1;
         }
-        console.log(createAdr(values.dir, positionals.join(' '), new Date()));
+        const sections = values.stdin ? parseText(fs.readFileSync(0, 'utf8')) : {};
+        console.log(createAdr(values.dir, positionals.join(' '), new Date(), sections));
         return 0;
     } catch (error) {
         const isActionable = error instanceof Refusal || typeof error.code === 'string';

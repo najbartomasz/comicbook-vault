@@ -36,6 +36,14 @@ const REAL_INDEX_WITHOUT_ROWS = REAL_INDEX_CONTENT.split('\n')
 // 26 November 2026, in local time like the script's own "today".
 const FIXED_DATE = new Date(2026, 10, 26);
 
+// The least text an ADR needs: who decided, the context, the options and the outcome.
+const MINIMAL_ADR_TEXT = {
+    decisionMakers: 'Tomasz Najbar',
+    context: 'The history is the learning log.',
+    consideredOptions: '* Plain Conventional Commits\n* Free-form messages',
+    decisionOutcome: 'Chosen option: "Plain Conventional Commits", because it is standard.',
+};
+
 /**
  * An empty throwaway folder in the system temp folder. It is deleted when the
  * test ends, so the real docs/adr is never touched. `testContext` is what
@@ -105,6 +113,14 @@ function snapshotFolder(folder) {
 function runScript(...commandLineArguments) {
     return spawnSync(process.execPath, [SCRIPT_PATH, ...commandLineArguments], {
         encoding: 'utf8',
+    });
+}
+
+/** Runs the script as a command with `standardInput` on its standard input. */
+function runScriptWithInput(standardInput, ...commandLineArguments) {
+    return spawnSync(process.execPath, [SCRIPT_PATH, ...commandLineArguments], {
+        encoding: 'utf8',
+        input: standardInput,
     });
 }
 
@@ -210,6 +226,118 @@ describe('the new ADR file', () => {
             readExistingFile(adrFolder, '0002-commit-message-convention.md'),
             /^date: 2027-01-05$/m,
         );
+    });
+});
+
+describe('the ADR text', () => {
+    test('goes under its heading in place of the template placeholder', (testContext) => {
+        // Given
+        const adrFolder = createAdrFolder(testContext);
+        const templateLines = REAL_TEMPLATE_CONTENT.split('\n');
+        const contextPlaceholderFirstLine =
+            templateLines[templateLines.indexOf('## Context and Problem Statement') + 2];
+        const context = 'The history is the learning log.\n\nWhich format should it follow?';
+
+        // When
+        createAdr(adrFolder, 'Commit message convention', FIXED_DATE, {
+            ...MINIMAL_ADR_TEXT,
+            context,
+        });
+
+        // Then
+        const newFile = readExistingFile(adrFolder, '0002-commit-message-convention.md');
+        assert.ok(newFile.includes(`## Context and Problem Statement\n\n${context}\n`));
+        assert.ok(!newFile.includes(contextPlaceholderFirstLine));
+    });
+
+    test('of every section goes under its own heading and leaves no placeholder', (testContext) => {
+        // Given
+        const adrFolder = createAdrFolder(testContext);
+        const sectionHeadings = {
+            context: '## Context and Problem Statement',
+            decisionDrivers: '## Decision Drivers',
+            consideredOptions: '## Considered Options',
+            decisionOutcome: '## Decision Outcome',
+            consequences: '### Consequences',
+            confirmation: '### Confirmation',
+            prosAndCons: '## Pros and Cons of the Options',
+            moreInformation: '## More Information',
+        };
+        const sections = {
+            ...MINIMAL_ADR_TEXT,
+            ...Object.fromEntries(
+                Object.keys(sectionHeadings).map((sectionKey) => [
+                    sectionKey,
+                    `Text of ${sectionKey}.`,
+                ]),
+            ),
+            prosAndCons: '### Option A\n\n* Good, because it is simple.',
+        };
+
+        // When
+        createAdr(adrFolder, 'Commit message convention', FIXED_DATE, sections);
+
+        // Then
+        const newFile = readExistingFile(adrFolder, '0002-commit-message-convention.md');
+        for (const [sectionKey, sectionHeading] of Object.entries(sectionHeadings)) {
+            assert.ok(
+                newFile.includes(`${sectionHeading}\n\n${sections[sectionKey]}\n`),
+                `${sectionKey} should be under ${sectionHeading}`,
+            );
+        }
+        const textFromHeadingOn = newFile.slice(newFile.indexOf('\n# '));
+        assert.ok(!textFromHeadingOn.includes('{'), 'no template placeholder should be left');
+    });
+
+    test('leaves out the optional sections it is not given, with their comments', (testContext) => {
+        // Given
+        const adrFolder = createAdrFolder(testContext);
+        const sections = MINIMAL_ADR_TEXT;
+        const optionalHeadings = [
+            '## Decision Drivers',
+            '### Consequences',
+            '### Confirmation',
+            '## Pros and Cons of the Options',
+            '## More Information',
+        ];
+
+        // When
+        createAdr(adrFolder, 'Commit message convention', FIXED_DATE, sections);
+
+        // Then
+        const newFile = readExistingFile(adrFolder, '0002-commit-message-convention.md');
+        for (const optionalHeading of optionalHeadings) {
+            assert.ok(!newFile.includes(optionalHeading), `${optionalHeading} should be left out`);
+        }
+        assert.ok(!newFile.includes('<!--'), 'no template comment should be left');
+        assert.ok(
+            newFile.endsWith(`${sections.decisionOutcome}\n`),
+            'the file ends with the outcome',
+        );
+    });
+
+    test('names who decided in the front matter and leaves the status proposed', (testContext) => {
+        // Given
+        const adrFolder = createAdrFolder(testContext);
+        const decisionMakers = 'Tomasz Najbar, Another Person';
+
+        // When
+        createAdr(adrFolder, 'Commit message convention', FIXED_DATE, {
+            ...MINIMAL_ADR_TEXT,
+            decisionMakers,
+        });
+
+        // Then
+        const frontMatterLines = readExistingFile(adrFolder, '0002-commit-message-convention.md')
+            .split('\n')
+            .slice(0, 5);
+        assert.deepEqual(frontMatterLines, [
+            '---',
+            'status: proposed',
+            'date: 2026-11-26',
+            `decision-makers: ${decisionMakers}`,
+            '---',
+        ]);
     });
 });
 
@@ -374,6 +502,84 @@ describe('it refuses, and writes nothing, when', () => {
         assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
     });
 
+    for (const missingSectionKey of Object.keys(MINIMAL_ADR_TEXT)) {
+        test(`the text has no ${missingSectionKey}, which every ADR needs`, (testContext) => {
+            // Given
+            const adrFolder = createAdrFolder(testContext);
+            const filesBefore = snapshotFolder(adrFolder);
+            const sections = Object.fromEntries(
+                Object.entries(MINIMAL_ADR_TEXT).filter(
+                    ([sectionKey]) => sectionKey !== missingSectionKey,
+                ),
+            );
+
+            // When, Then
+            assert.throws(
+                () => createAdr(adrFolder, 'Commit message convention', FIXED_DATE, sections),
+                new RegExp(`the text has no "${missingSectionKey}"`),
+            );
+            assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
+        });
+    }
+
+    test('the text has a section the template does not know', (testContext) => {
+        // Given
+        const adrFolder = createAdrFolder(testContext);
+        const filesBefore = snapshotFolder(adrFolder);
+
+        // When, Then
+        assert.throws(
+            () =>
+                createAdr(adrFolder, 'Commit message convention', FIXED_DATE, {
+                    ...MINIMAL_ADR_TEXT,
+                    summary: 'Not a section of the template.',
+                }),
+            /the text has an unknown section "summary"/,
+        );
+        assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
+    });
+
+    for (const { description, badValue } of [
+        { description: 'empty', badValue: '   ' },
+        { description: 'not text', badValue: 42 },
+    ]) {
+        test(`the text of a section is ${description}`, (testContext) => {
+            // Given
+            const adrFolder = createAdrFolder(testContext);
+            const filesBefore = snapshotFolder(adrFolder);
+
+            // When, Then
+            assert.throws(
+                () =>
+                    createAdr(adrFolder, 'Commit message convention', FIXED_DATE, {
+                        ...MINIMAL_ADR_TEXT,
+                        context: badValue,
+                    }),
+                /the text of "context" must be text that is not empty/,
+            );
+            assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
+        });
+    }
+
+    test('the template has no heading for a section of the text', (testContext) => {
+        // Given
+        const templateWithoutContextHeading = REAL_TEMPLATE_CONTENT.replace(
+            '## Context and Problem Statement\n',
+            '',
+        );
+        const adrFolder = createAdrFolder(testContext, {
+            templateContent: templateWithoutContextHeading,
+        });
+        const filesBefore = snapshotFolder(adrFolder);
+
+        // When, Then
+        assert.throws(
+            () => createAdr(adrFolder, 'Commit message convention', FIXED_DATE, MINIMAL_ADR_TEXT),
+            /template\.md has no "## Context and Problem Statement" heading/,
+        );
+        assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
+    });
+
     // The real template with one of the three lines the script changes removed.
     const brokenTemplates = [
         {
@@ -439,6 +645,59 @@ describe('the command line', () => {
             `${path.join(adrFolder, '0002-commit-message-convention.md')}\n`,
         );
     });
+
+    test('reads the ADR text as JSON from standard input with --stdin', (testContext) => {
+        // Given
+        const adrFolder = createAdrFolder(testContext);
+
+        // When
+        const commandResult = runScriptWithInput(
+            JSON.stringify(MINIMAL_ADR_TEXT),
+            'Commit message convention',
+            '--stdin',
+            '--dir',
+            adrFolder,
+        );
+
+        // Then
+        assert.equal(commandResult.status, 0);
+        const newFile = readExistingFile(adrFolder, '0002-commit-message-convention.md');
+        assert.ok(newFile.includes(`decision-makers: ${MINIMAL_ADR_TEXT.decisionMakers}\n`));
+        assert.ok(newFile.endsWith(`${MINIMAL_ADR_TEXT.decisionOutcome}\n`));
+    });
+
+    for (const { description, standardInput, expectedError } of [
+        {
+            description: 'is not JSON',
+            standardInput: '{"context": ',
+            expectedError: /not valid JSON/,
+        },
+        {
+            description: 'is not an object',
+            standardInput: '["context"]',
+            expectedError: /must be a JSON object/,
+        },
+    ]) {
+        test(`exits 1 with the reason when standard input ${description}`, (testContext) => {
+            // Given
+            const adrFolder = createAdrFolder(testContext);
+            const filesBefore = snapshotFolder(adrFolder);
+
+            // When
+            const commandResult = runScriptWithInput(
+                standardInput,
+                'Commit message convention',
+                '--stdin',
+                '--dir',
+                adrFolder,
+            );
+
+            // Then
+            assert.equal(commandResult.status, 1);
+            assert.match(commandResult.stderr, expectedError);
+            assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
+        });
+    }
 
     test('joins words given without quotes into one title', (testContext) => {
         // Given
