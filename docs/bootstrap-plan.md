@@ -4808,7 +4808,7 @@ gh api "repos/$REPO/rulesets/$ID" -q '.rules[]
 |---|---|---|
 | 0 Prerequisites | — | ☑ |
 | 1 Seed | C01–C06, P1 | ☑ |
-| 2 Nx | C07–C10 | ☐ |
+| 2 Nx | C07–C10 | ☑ |
 | 3 Strict/lint/format | C11–C15 | ☐ |
 | 4 Apps, libs, generators, boundaries | C16–C43, X4 | ☐ |
 | 5 Test infra | C44–C49 | ☐ |
