@@ -3,3 +3,5 @@ allowBuilds:
     nx: true
     esbuild: true
     '@parcel/watcher': false
+    lmdb: false
+    msgpackr-extract: false

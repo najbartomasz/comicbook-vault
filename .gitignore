@@ -3,3 +3,7 @@ dist/
 tmp/
 .nx/cache/
 .nx/workspace-data/
+.angular/
+coverage/
+__screenshots__/
+.vitest-attachments/

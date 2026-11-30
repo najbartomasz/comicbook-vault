@@ -1,0 +1,25 @@
+{
+    "extends": "../../tsconfig.web.json",
+    "compilerOptions": {
+        "importHelpers": true
+    },
+    "angularCompilerOptions": {
+        "strictInjectionParameters": true,
+        "strictInputAccessModifiers": true,
+        "strictStandalone": true,
+        "strictTemplates": true,
+        "extendedDiagnostics": {
+            "defaultCategory": "error"
+        }
+    },
+    "files": [],
+    "include": [],
+    "references": [
+        {
+            "path": "./tsconfig.app.json"
+        },
+        {
+            "path": "./tsconfig.spec.json"
+        }
+    ]
+}

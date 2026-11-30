@@ -2,8 +2,8 @@
     "$schema": "./node_modules/nx/schemas/nx-schema.json",
     "namedInputs": {
         "default": ["{projectRoot}/**/*", "sharedGlobals"],
-        "production": ["default"],
-        "sharedGlobals": ["{workspaceRoot}/.node-version", "{workspaceRoot}/tsconfig.base.json"]
+        "production": ["default", "!{projectRoot}/**/*.spec.ts", "!{projectRoot}/tsconfig.spec.json"],
+        "sharedGlobals": ["{workspaceRoot}/.node-version", "{workspaceRoot}/tsconfig.*.json"]
     },
     "targetDefaults": {
         "lint": {
@@ -19,6 +19,15 @@
                 "parallel": false,
                 "commands": ["tsc --noEmit -p tsconfig.lib.json", "tsc --noEmit -p tsconfig.spec.json"]
             }
+        },
+        "build": {
+            "cache": true,
+            "dependsOn": ["^build"],
+            "inputs": ["production", "^production"]
+        },
+        "test": {
+            "cache": true,
+            "inputs": ["default", "^production"]
         }
     },
     "plugins": [
@@ -34,6 +43,12 @@
             "plugin": "@nx/eslint/plugin",
             "options": {
                 "targetName": "lint"
+            }
+        },
+        {
+            "plugin": "@nx/playwright/plugin",
+            "options": {
+                "targetName": "e2e"
             }
         }
     ],

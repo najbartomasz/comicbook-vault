@@ -4,6 +4,8 @@
         "nrwl.angular-console",
         "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
-        "DavidAnson.vscode-markdownlint"
+        "DavidAnson.vscode-markdownlint",
+        "ms-playwright.playwright",
+        "Angular.ng-template"
     ]
 }
