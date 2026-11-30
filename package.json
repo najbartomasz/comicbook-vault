@@ -5,13 +5,19 @@
     "private": true,
     "dependencies": {},
     "devDependencies": {
+        "@eslint/js": "10.0.1",
         "@nx/eslint": "24.0.6",
+        "@nx/eslint-plugin": "24.0.6",
         "@nx/js": "24.0.6",
         "@nx/workspace": "24.0.6",
-        "eslint": "^9.8.0",
+        "eslint": "10.15.0",
+        "eslint-config-prettier": "10.1.8",
+        "eslint-plugin-sonarjs": "4.2.2",
+        "eslint-plugin-unicorn": "80.0.0",
         "nx": "24.0.6",
         "prettier": "3.10.1",
-        "typescript": "~6.0.3"
+        "typescript": "~6.0.3",
+        "typescript-eslint": "8.73.0"
     },
     "packageManager": "pnpm@11.28.11",
     "engines": {
