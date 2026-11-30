@@ -1,16 +1,20 @@
 import nx from '@nx/eslint-plugin';
+import angular from 'angular-eslint';
 import eslintConfigPrettier from 'eslint-config-prettier/flat';
 import sonarjs from 'eslint-plugin-sonarjs';
 import unicorn from 'eslint-plugin-unicorn';
 import tseslint from 'typescript-eslint';
 
+const codeFiles = ['**/*.{ts,mts,cts,js,mjs,cjs}'];
+const scopeToCode = (configs) => configs.map((config) => ({ ...config, files: codeFiles }));
+
 export default [
-    { ignores: ['dist', 'tmp', '.nx'] },
+    { ignores: ['dist', 'tmp', '.nx', '.angular', 'coverage'] },
     ...nx.configs['flat/base'],
     ...nx.configs['flat/typescript'],
-    ...tseslint.configs.strictTypeChecked,
-    ...tseslint.configs.stylisticTypeChecked,
+    ...scopeToCode([...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked]),
     {
+        files: codeFiles,
         languageOptions: {
             parserOptions: {
                 projectService: true,
@@ -18,8 +22,28 @@ export default [
             },
         },
     },
-    sonarjs.configs.recommended,
-    unicorn.configs.recommended,
+    ...scopeToCode([sonarjs.configs.recommended, unicorn.configs.recommended]),
+    {
+        files: codeFiles,
+        rules: {
+            '@nx/enforce-module-boundaries': ['error', { depConstraints: [] }],
+        },
+    },
+    ...[...angular.configs.tsRecommended].map((config) => ({ ...config, files: ['apps/web/**/*.ts', 'libs/web/**/*.ts'] })),
+    {
+        files: ['apps/web/**/*.ts', 'libs/web/**/*.ts'],
+        processor: angular.processInlineTemplates,
+        rules: {
+            '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'cbv', style: 'kebab-case' }],
+            '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'cbv', style: 'camelCase' }],
+            // Angular components and services are classes that carry only a decorator.
+            '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
+        },
+    },
+    ...[...angular.configs.templateRecommended, ...angular.configs.templateAccessibility].map((config) => ({
+        ...config,
+        files: ['apps/web/**/*.html', 'libs/web/**/*.html'],
+    })),
     {
         ...tseslint.configs.disableTypeChecked,
         files: ['**/*.{js,mjs,cjs}'],
