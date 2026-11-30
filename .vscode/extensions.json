@@ -1,7 +1,3 @@
 {
-    "recommendations": [
-        "EditorConfig.EditorConfig",
-        "nrwl.angular-console",
-        "dbaeumer.vscode-eslint"
-    ]
+    "recommendations": ["EditorConfig.EditorConfig", "nrwl.angular-console", "dbaeumer.vscode-eslint", "esbenp.prettier-vscode"]
 }

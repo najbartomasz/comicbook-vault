@@ -1,49 +1,35 @@
 {
-  "$schema": "./node_modules/nx/schemas/nx-schema.json",
-  "namedInputs": {
-    "default": [
-      "{projectRoot}/**/*",
-      "sharedGlobals"
-    ],
-    "production": [
-      "default"
-    ],
-    "sharedGlobals": [
-      "{workspaceRoot}/.node-version",
-      "{workspaceRoot}/tsconfig.base.json"
-    ]
-  },
-  "targetDefaults": {
-    "lint": {
-      "cache": true,
-      "inputs": [
-        "default",
-        "{workspaceRoot}/eslint.config.mjs"
-      ]
+    "$schema": "./node_modules/nx/schemas/nx-schema.json",
+    "namedInputs": {
+        "default": ["{projectRoot}/**/*", "sharedGlobals"],
+        "production": ["default"],
+        "sharedGlobals": ["{workspaceRoot}/.node-version", "{workspaceRoot}/tsconfig.base.json"]
     },
-    "typecheck": {
-      "cache": true,
-      "inputs": [
-        "default",
-        "^production"
-      ]
-    }
-  },
-  "plugins": [
-    {
-      "plugin": "@nx/js/typescript",
-      "options": {
+    "targetDefaults": {
+        "lint": {
+            "cache": true,
+            "inputs": ["default", "{workspaceRoot}/eslint.config.mjs"]
+        },
         "typecheck": {
-          "targetName": "typecheck"
+            "cache": true,
+            "inputs": ["default", "^production"]
         }
-      }
     },
-    {
-      "plugin": "@nx/eslint/plugin",
-      "options": {
-        "targetName": "lint"
-      }
-    }
-  ],
-  "analytics": false
+    "plugins": [
+        {
+            "plugin": "@nx/js/typescript",
+            "options": {
+                "typecheck": {
+                    "targetName": "typecheck"
+                }
+            }
+        },
+        {
+            "plugin": "@nx/eslint/plugin",
+            "options": {
+                "targetName": "lint"
+            }
+        }
+    ],
+    "analytics": false
 }

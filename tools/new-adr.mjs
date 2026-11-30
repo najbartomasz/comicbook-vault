@@ -77,14 +77,7 @@ export function createAdr(adrFolder, rawTitle, date, sections = {}) {
  * the folder holds now. Returns the new file's name and content, and the index
  * with its new row. Throws a Refusal when it can't.
  */
-function planNewAdr({
-    rawTitle,
-    sections,
-    today,
-    existingFileNames,
-    templateContent,
-    indexContent,
-}) {
+function planNewAdr({ rawTitle, sections, today, existingFileNames, templateContent, indexContent }) {
     const { heading, slug } = describeTitle(rawTitle);
     checkText(sections);
     const number = nextAdrNumber(existingFileNames);
@@ -112,9 +105,7 @@ function checkText(sections) {
     if (unknownKey !== undefined) {
         throw new Refusal(`the text has an unknown section "${unknownKey}"`);
     }
-    const badKey = keys.find(
-        (key) => typeof sections[key] !== 'string' || sections[key].trim() === '',
-    );
+    const badKey = keys.find((key) => typeof sections[key] !== 'string' || sections[key].trim() === '');
     if (badKey !== undefined) {
         throw new Refusal(`the text of "${badKey}" must be text that is not empty`);
     }
@@ -169,19 +160,17 @@ function fillTemplate(templateContent, { heading, today, sections }) {
         { pattern: /^date:/, newLine: `date: ${today}`, missing: '"date:" line' },
         { pattern: /^# /, newLine: `# ${heading}`, missing: '"#" heading' },
     ];
-    const decisionMakersEdits = DECISION_MAKERS_KEY in sections
-        ? [
-              {
-                  pattern: /^decision-makers:/,
-                  newLine: `decision-makers: ${sections[DECISION_MAKERS_KEY]}`,
-                  missing: '"decision-makers:" line',
-              },
-          ]
-        : [];
-    const editedLines = [...edits, ...decisionMakersEdits].reduce(
-        replaceFirstTemplateLine,
-        templateContent.split('\n'),
-    );
+    const decisionMakersEdits =
+        DECISION_MAKERS_KEY in sections
+            ? [
+                  {
+                      pattern: /^decision-makers:/,
+                      newLine: `decision-makers: ${sections[DECISION_MAKERS_KEY]}`,
+                      missing: '"decision-makers:" line',
+                  },
+              ]
+            : [];
+    const editedLines = [...edits, ...decisionMakersEdits].reduce(replaceFirstTemplateLine, templateContent.split('\n'));
     const sectionEntries = Object.entries(sections).filter(([key]) => key !== DECISION_MAKERS_KEY);
     const filledLines = sectionEntries.reduce(replaceSectionBody, editedLines);
     const hasText = Object.keys(sections).length > 0;
@@ -193,12 +182,8 @@ function fillTemplate(templateContent, { heading, today, sections }) {
  * template's comment lines, which only guide whoever fills the template in.
  */
 function removeUnusedParts(lines, sections) {
-    const omittedSectionKeys = Object.keys(SECTION_HEADINGS).filter(
-        (sectionKey) => !(sectionKey in sections),
-    );
-    return omittedSectionKeys
-        .reduce(removeSection, lines)
-        .filter((line) => !COMMENT_LINE_PATTERN.test(line));
+    const omittedSectionKeys = Object.keys(SECTION_HEADINGS).filter((sectionKey) => !(sectionKey in sections));
+    return omittedSectionKeys.reduce(removeSection, lines).filter((line) => !COMMENT_LINE_PATTERN.test(line));
 }
 
 /**
@@ -233,9 +218,7 @@ function locateSection(lines, sectionKey) {
         throw new Refusal(`${TEMPLATE_FILE_NAME} has no "${sectionHeading}" heading`);
     }
     const sectionHeadings = Object.values(SECTION_HEADINGS);
-    const nextHeadingIndex = lines.findIndex(
-        (line, lineIndex) => lineIndex > headingIndex && sectionHeadings.includes(line),
-    );
+    const nextHeadingIndex = lines.findIndex((line, lineIndex) => lineIndex > headingIndex && sectionHeadings.includes(line));
     return { headingIndex, bodyEnd: findBodyEnd(lines, nextHeadingIndex) };
 }
 

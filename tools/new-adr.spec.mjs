@@ -126,11 +126,9 @@ function runScriptWithInput(standardInput, ...commandLineArguments) {
 
 /** Runs the script as a command, after loading a module that breaks something. */
 function runScriptWithPreload(preloadPath, ...commandLineArguments) {
-    return spawnSync(
-        process.execPath,
-        ['--import', pathToFileURL(preloadPath).href, SCRIPT_PATH, ...commandLineArguments],
-        { encoding: 'utf8' },
-    );
+    return spawnSync(process.execPath, ['--import', pathToFileURL(preloadPath).href, SCRIPT_PATH, ...commandLineArguments], {
+        encoding: 'utf8',
+    });
 }
 
 describe('the new ADR file', () => {
@@ -144,11 +142,7 @@ describe('the new ADR file', () => {
         createAdr(adrFolder, 'Commit message convention', FIXED_DATE);
 
         // Then
-        assert.deepEqual(listAdrFiles(adrFolder), [
-            '0001-first.md',
-            '0003-third.md',
-            '0004-commit-message-convention.md',
-        ]);
+        assert.deepEqual(listAdrFiles(adrFolder), ['0001-first.md', '0003-third.md', '0004-commit-message-convention.md']);
     });
 
     test('is 0001 when there is no ADR yet', (testContext) => {
@@ -175,11 +169,7 @@ describe('the new ADR file', () => {
         createAdr(adrFolder, 'Commit message convention', FIXED_DATE);
 
         // Then
-        assert.deepEqual(listAdrFiles(adrFolder), [
-            '0001-first.md',
-            '0002-commit-message-convention.md',
-            '0009-notes.txt',
-        ]);
+        assert.deepEqual(listAdrFiles(adrFolder), ['0001-first.md', '0002-commit-message-convention.md', '0009-notes.txt']);
     });
 
     test('is the real template with only status, date and heading changed', (testContext) => {
@@ -222,10 +212,7 @@ describe('the new ADR file', () => {
         createAdr(adrFolder, 'Commit message convention', new Date(2027, 0, 5));
 
         // Then
-        assert.match(
-            readExistingFile(adrFolder, '0002-commit-message-convention.md'),
-            /^date: 2027-01-05$/m,
-        );
+        assert.match(readExistingFile(adrFolder, '0002-commit-message-convention.md'), /^date: 2027-01-05$/m);
     });
 });
 
@@ -234,8 +221,7 @@ describe('the ADR text', () => {
         // Given
         const adrFolder = createAdrFolder(testContext);
         const templateLines = REAL_TEMPLATE_CONTENT.split('\n');
-        const contextPlaceholderFirstLine =
-            templateLines[templateLines.indexOf('## Context and Problem Statement') + 2];
+        const contextPlaceholderFirstLine = templateLines[templateLines.indexOf('## Context and Problem Statement') + 2];
         const context = 'The history is the learning log.\n\nWhich format should it follow?';
 
         // When
@@ -265,12 +251,7 @@ describe('the ADR text', () => {
         };
         const sections = {
             ...MINIMAL_ADR_TEXT,
-            ...Object.fromEntries(
-                Object.keys(sectionHeadings).map((sectionKey) => [
-                    sectionKey,
-                    `Text of ${sectionKey}.`,
-                ]),
-            ),
+            ...Object.fromEntries(Object.keys(sectionHeadings).map((sectionKey) => [sectionKey, `Text of ${sectionKey}.`])),
             prosAndCons: '### Option A\n\n* Good, because it is simple.',
         };
 
@@ -310,10 +291,7 @@ describe('the ADR text', () => {
             assert.ok(!newFile.includes(optionalHeading), `${optionalHeading} should be left out`);
         }
         assert.ok(!newFile.includes('<!--'), 'no template comment should be left');
-        assert.ok(
-            newFile.endsWith(`${sections.decisionOutcome}\n`),
-            'the file ends with the outcome',
-        );
+        assert.ok(newFile.endsWith(`${sections.decisionOutcome}\n`), 'the file ends with the outcome');
     });
 
     test('names who decided in the front matter and leaves the status proposed', (testContext) => {
@@ -328,16 +306,8 @@ describe('the ADR text', () => {
         });
 
         // Then
-        const frontMatterLines = readExistingFile(adrFolder, '0002-commit-message-convention.md')
-            .split('\n')
-            .slice(0, 5);
-        assert.deepEqual(frontMatterLines, [
-            '---',
-            'status: proposed',
-            'date: 2026-11-26',
-            `decision-makers: ${decisionMakers}`,
-            '---',
-        ]);
+        const frontMatterLines = readExistingFile(adrFolder, '0002-commit-message-convention.md').split('\n').slice(0, 5);
+        assert.deepEqual(frontMatterLines, ['---', 'status: proposed', 'date: 2026-11-26', `decision-makers: ${decisionMakers}`, '---']);
     });
 });
 
@@ -423,14 +393,8 @@ describe('the title', () => {
         createAdr(adrFolder, '  commit message convention  ', FIXED_DATE);
 
         // Then
-        assert.match(
-            readExistingFile(adrFolder, '0002-commit-message-convention.md'),
-            /^# Commit message convention$/m,
-        );
-        assert.match(
-            readExistingFile(adrFolder, 'README.md'),
-            /\| Commit message convention \| proposed \|/,
-        );
+        assert.match(readExistingFile(adrFolder, '0002-commit-message-convention.md'), /^# Commit message convention$/m);
+        assert.match(readExistingFile(adrFolder, 'README.md'), /\| Commit message convention \| proposed \|/);
     });
 
     test('becomes a slug of lower-case ASCII letters and digits joined by single hyphens', (testContext) => {
@@ -495,10 +459,7 @@ describe('it refuses, and writes nothing, when', () => {
         const filesBefore = snapshotFolder(adrFolder);
 
         // When, Then
-        assert.throws(
-            () => createAdr(adrFolder, 'Either | or', FIXED_DATE),
-            /must not contain "\|"/,
-        );
+        assert.throws(() => createAdr(adrFolder, 'Either | or', FIXED_DATE), /must not contain "\|"/);
         assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
     });
 
@@ -508,9 +469,7 @@ describe('it refuses, and writes nothing, when', () => {
             const adrFolder = createAdrFolder(testContext);
             const filesBefore = snapshotFolder(adrFolder);
             const sections = Object.fromEntries(
-                Object.entries(MINIMAL_ADR_TEXT).filter(
-                    ([sectionKey]) => sectionKey !== missingSectionKey,
-                ),
+                Object.entries(MINIMAL_ADR_TEXT).filter(([sectionKey]) => sectionKey !== missingSectionKey),
             );
 
             // When, Then
@@ -563,10 +522,7 @@ describe('it refuses, and writes nothing, when', () => {
 
     test('the template has no heading for a section of the text', (testContext) => {
         // Given
-        const templateWithoutContextHeading = REAL_TEMPLATE_CONTENT.replace(
-            '## Context and Problem Statement\n',
-            '',
-        );
+        const templateWithoutContextHeading = REAL_TEMPLATE_CONTENT.replace('## Context and Problem Statement\n', '');
         const adrFolder = createAdrFolder(testContext, {
             templateContent: templateWithoutContextHeading,
         });
@@ -608,10 +564,7 @@ describe('it refuses, and writes nothing, when', () => {
             const filesBefore = snapshotFolder(adrFolder);
 
             // When, Then
-            assert.throws(
-                () => createAdr(adrFolder, 'Commit message convention', FIXED_DATE),
-                expectedError,
-            );
+            assert.throws(() => createAdr(adrFolder, 'Commit message convention', FIXED_DATE), expectedError);
             assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
         });
     }
@@ -622,10 +575,7 @@ describe('it refuses, and writes nothing, when', () => {
         const filesBefore = snapshotFolder(adrFolder);
 
         // When, Then
-        assert.throws(
-            () => createAdr(adrFolder, 'Commit message convention', FIXED_DATE),
-            /README\.md has no index table/,
-        );
+        assert.throws(() => createAdr(adrFolder, 'Commit message convention', FIXED_DATE), /README\.md has no index table/);
         assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
     });
 });
@@ -640,10 +590,7 @@ describe('the command line', () => {
 
         // Then
         assert.equal(commandResult.status, 0);
-        assert.equal(
-            commandResult.stdout,
-            `${path.join(adrFolder, '0002-commit-message-convention.md')}\n`,
-        );
+        assert.equal(commandResult.stdout, `${path.join(adrFolder, '0002-commit-message-convention.md')}\n`);
     });
 
     test('reads the ADR text as JSON from standard input with --stdin', (testContext) => {
@@ -684,13 +631,7 @@ describe('the command line', () => {
             const filesBefore = snapshotFolder(adrFolder);
 
             // When
-            const commandResult = runScriptWithInput(
-                standardInput,
-                'Commit message convention',
-                '--stdin',
-                '--dir',
-                adrFolder,
-            );
+            const commandResult = runScriptWithInput(standardInput, 'Commit message convention', '--stdin', '--dir', adrFolder);
 
             // Then
             assert.equal(commandResult.status, 1);
@@ -772,12 +713,7 @@ describe('the command line', () => {
         const filesBefore = snapshotFolder(adrFolder);
 
         // When
-        const commandResult = runScript(
-            'Commit message convention',
-            '--bogus',
-            '--dir',
-            adrFolder,
-        );
+        const commandResult = runScript('Commit message convention', '--bogus', '--dir', adrFolder);
 
         // Then
         assert.equal(commandResult.status, 1);
@@ -801,12 +737,7 @@ fs.readdirSync = () => {
         );
 
         // When
-        const commandResult = runScriptWithPreload(
-            bugPath,
-            'Commit message convention',
-            '--dir',
-            adrFolder,
-        );
+        const commandResult = runScriptWithPreload(bugPath, 'Commit message convention', '--dir', adrFolder);
 
         // Then
         assert.equal(commandResult.status, 1);
