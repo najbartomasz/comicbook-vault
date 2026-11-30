@@ -1,0 +1,8 @@
+{
+    "config": {
+        "default": false,
+        "MD013": { "line_length": 80, "tables": false, "code_blocks": false }
+    },
+    "globs": ["**/*.md"],
+    "ignores": ["node_modules", "dist", "tmp", ".nx", "pnpm-lock.yaml"]
+}
