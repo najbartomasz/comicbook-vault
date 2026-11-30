@@ -19,6 +19,8 @@ Bootstrapping. Follow `docs/bootstrap-plan.md` in order.
 Decisions live in `docs/adr/`, and the rules for writing them are in
 `docs/adr/0001-architecture-decision-records.md`. Accepted ADRs are never
 edited, except for the status line when a new ADR supersedes them.
+Create every ADR with `tools/new-adr.mjs`. A proposed ADR may be edited by
+hand until it is accepted.
 
 ## Commits
 
