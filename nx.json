@@ -9,7 +9,8 @@
       "default"
     ],
     "sharedGlobals": [
-      "{workspaceRoot}/.node-version"
+      "{workspaceRoot}/.node-version",
+      "{workspaceRoot}/tsconfig.base.json"
     ]
   },
   "targetDefaults": {
