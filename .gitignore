@@ -7,3 +7,9 @@ tmp/
 coverage/
 __screenshots__/
 .vitest-attachments/
+
+# The collection never reaches the repository
+data/
+*.db
+*.db-shm
+*.db-wal
