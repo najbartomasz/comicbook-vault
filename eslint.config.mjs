@@ -40,6 +40,21 @@ export default [
             '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
         },
     },
+    {
+        files: ['apps/api/**/*.ts', 'libs/api/**/*.ts'],
+        languageOptions: {
+            parserOptions: {
+                emitDecoratorMetadata: true,
+                experimentalDecorators: true,
+            },
+        },
+        rules: {
+            // Nest reads constructor parameter types at runtime, so a decorated class keeps real imports.
+            '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'separate-type-imports' }],
+            // Nest modules and providers are classes that carry only a decorator.
+            '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
+        },
+    },
     ...[...angular.configs.templateRecommended, ...angular.configs.templateAccessibility].map((config) => ({
         ...config,
         files: ['apps/web/**/*.html', 'libs/web/**/*.html'],

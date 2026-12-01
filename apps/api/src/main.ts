@@ -1,0 +1,30 @@
+import { Logger } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app/app.module';
+
+interface ReadySignal {
+    emitReadySignal(server: unknown): boolean;
+}
+
+const host = '127.0.0.1';
+const globalPrefix = 'api';
+
+// Nx ships no usable types for this module, and webpack must not bundle it
+async function importReadySignal(specifier: string): Promise<ReadySignal> {
+    return (await import(/* webpackIgnore: true */ specifier)) as ReadySignal;
+}
+
+async function bootstrap(): Promise<void> {
+    const app = await NestFactory.create(AppModule);
+    app.setGlobalPrefix(globalPrefix);
+    const port = Number(process.env['PORT'] ?? 3000);
+    await app.listen(port, host);
+    // Set when Nx waits for this server to be ready
+    if (process.env['NX_READY_SIGNAL_SOCKET']) {
+        const readySignal = await importReadySignal('@nx/js/ready-signal');
+        readySignal.emitReadySignal(app.getHttpServer());
+    }
+    Logger.log(`Application is running on: http://${host}:${String(port)}/${globalPrefix}`);
+}
+
+void bootstrap();

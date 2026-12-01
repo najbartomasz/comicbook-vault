@@ -5,3 +5,5 @@ allowBuilds:
     '@parcel/watcher': false
     lmdb: false
     msgpackr-extract: false
+    unrs-resolver: false
+    '@nestjs/core': false
