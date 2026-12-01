@@ -1,6 +1,7 @@
 autoInstallPeers: true
 allowBuilds:
     nx: true
+    '@scarf/scarf': false
     '@swc/core': false
     esbuild: true
     '@parcel/watcher': false
