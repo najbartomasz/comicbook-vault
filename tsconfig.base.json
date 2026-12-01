@@ -18,7 +18,8 @@
         "verbatimModuleSyntax": true,
         "skipLibCheck": true,
         "paths": {
-            "@cbv/web/core/ui/presentation": ["./libs/web/core/ui/src/presentation/index.ts"]
+            "@cbv/web/core/ui/presentation": ["./libs/web/core/ui/src/presentation/index.ts"],
+            "@cbv/api/db/schema/infrastructure": ["./libs/api/db/schema/src/infrastructure/index.ts"]
         }
     }
 }
