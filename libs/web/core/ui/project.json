@@ -1,0 +1,15 @@
+{
+    "name": "web-core-ui",
+    "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/web/core/ui/src",
+    "prefix": "cbv",
+    "tags": ["side:web", "scope:core", "feature:core-ui"],
+    "projectType": "library",
+    "targets": {
+        "typecheck": {
+            "options": {
+                "commands": ["tsc --noEmit -p tsconfig.lib.json"]
+            }
+        }
+    }
+}

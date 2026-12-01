@@ -16,6 +16,8 @@
         "allowUnreachableCode": false,
         "allowUnusedLabels": false,
         "verbatimModuleSyntax": true,
-        "paths": {}
+        "paths": {
+            "@cbv/web/core/ui/presentation": ["./libs/web/core/ui/src/presentation/index.ts"]
+        }
     }
 }
