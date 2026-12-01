@@ -12,6 +12,10 @@
         "@angular/material": "22.2.6",
         "@angular/platform-browser": "22.2.6",
         "@angular/router": "22.2.6",
+        "@nestjs/common": "11.2.10",
+        "@nestjs/core": "11.2.10",
+        "@nestjs/platform-express": "11.2.10",
+        "reflect-metadata": "0.2.2",
         "rxjs": "7.8.2",
         "tslib": "2.9.1"
     },
@@ -23,12 +27,16 @@
         "@angular/compiler-cli": "22.2.6",
         "@angular/language-service": "22.2.6",
         "@eslint/js": "10.0.1",
+        "@nestjs/schematics": "11.1.0",
         "@nx/angular": "24.0.6",
         "@nx/eslint": "24.0.6",
         "@nx/eslint-plugin": "24.0.6",
         "@nx/js": "24.0.6",
+        "@nx/nest": "24.0.6",
+        "@nx/node": "24.0.6",
         "@nx/playwright": "24.0.6",
         "@nx/web": "24.0.6",
+        "@nx/webpack": "24.0.6",
         "@nx/workspace": "24.0.6",
         "@playwright/test": "1.65.1",
         "@schematics/angular": "22.2.7",
@@ -45,7 +53,9 @@
         "prettier": "3.10.1",
         "typescript": "6.0.3",
         "typescript-eslint": "8.73.0",
-        "vitest": "4.1.12"
+        "vitest": "4.1.12",
+        "webpack": "5.110.3",
+        "webpack-cli": "7.3.1"
     },
     "packageManager": "pnpm@11.28.11",
     "engines": {
