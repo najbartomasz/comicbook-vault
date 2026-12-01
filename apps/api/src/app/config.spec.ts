@@ -23,7 +23,7 @@ describe('loadConfig', () => {
         // Given
         const databasePath = path.resolve('somewhere', 'other.db');
         const coversDirectory = path.resolve('somewhere', 'covers');
-        const environment = { HOST: '0.0.0.0', PORT: '8080', DB_PATH: databasePath, COVERS_DIR: coversDirectory };
+        const environment = { CBV_HOST: '0.0.0.0', CBV_PORT: '8080', CBV_DB_PATH: databasePath, CBV_COVERS_DIR: coversDirectory };
 
         // When
         const config = loadConfig(environment);
@@ -34,7 +34,7 @@ describe('loadConfig', () => {
 
     it('resolves relative paths against the working directory', () => {
         // Given
-        const environment = { DB_PATH: 'var/my.db', COVERS_DIR: 'var/images' };
+        const environment = { CBV_DB_PATH: 'var/my.db', CBV_COVERS_DIR: 'var/images' };
 
         // When
         const config = loadConfig(environment);
@@ -46,23 +46,23 @@ describe('loadConfig', () => {
 
     it('rejects a port that is not a number with a readable error', () => {
         // Given
-        const environment = { PORT: 'abc' };
+        const environment = { CBV_PORT: 'abc' };
 
         // When
         const load = (): unknown => loadConfig(environment);
 
         // Then
-        expect(load).toThrow(/PORT/);
+        expect(load).toThrow(/CBV_PORT/);
     });
 
     it('rejects a port outside the valid range', () => {
         // Given
-        const environment = { PORT: '70000' };
+        const environment = { CBV_PORT: '70000' };
 
         // When
         const load = (): unknown => loadConfig(environment);
 
         // Then
-        expect(load).toThrow(/PORT/);
+        expect(load).toThrow(/CBV_PORT/);
     });
 });
