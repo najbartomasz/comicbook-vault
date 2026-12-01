@@ -27,11 +27,19 @@
         },
         "typecheck": {
             "options": {
-                "commands": ["tsc --noEmit -p tsconfig.app.json"]
+                "commands": ["tsc --noEmit -p tsconfig.app.json", "tsc --noEmit -p tsconfig.spec.json"]
             }
         },
         "build": {
             "outputs": ["{workspaceRoot}/dist/apps/api"]
+        },
+        "test": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "vitest run",
+                "cwd": "{projectRoot}"
+            },
+            "outputs": ["{workspaceRoot}/coverage/apps/api"]
         }
     },
     "tags": ["type:app"]
