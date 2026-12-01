@@ -29,4 +29,13 @@ describe('AppModule', () => {
         expect(response.status).toBe(200);
         expect(response.body).toEqual({ message: 'Hello API' });
     });
+
+    it('serves the OpenAPI document at GET /api/docs-json', async () => {
+        // When
+        const response = await request(app.getHttpServer() as Server).get('/api/docs-json');
+
+        // Then
+        expect(response.status).toBe(200);
+        expect((response.body as { openapi: string }).openapi).toMatch(/^3\./);
+    });
 });
