@@ -16,6 +16,7 @@
         "allowUnreachableCode": false,
         "allowUnusedLabels": false,
         "verbatimModuleSyntax": true,
+        "skipLibCheck": true,
         "paths": {
             "@cbv/web/core/ui/presentation": ["./libs/web/core/ui/src/presentation/index.ts"]
         }
