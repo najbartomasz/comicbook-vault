@@ -1,4 +1,5 @@
 import nx from '@nx/eslint-plugin';
+import vitest from '@vitest/eslint-plugin';
 import angular from 'angular-eslint';
 import eslintConfigPrettier from 'eslint-config-prettier/flat';
 import sonarjs from 'eslint-plugin-sonarjs';
@@ -53,6 +54,16 @@ export default [
             '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'separate-type-imports' }],
             // Nest modules and providers are classes that carry only a decorator.
             '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
+        },
+    },
+    {
+        ...vitest.configs.recommended,
+        files: ['**/*.spec.ts'],
+        rules: {
+            ...vitest.configs.recommended.rules,
+            'vitest/no-focused-tests': 'error',
+            'vitest/no-disabled-tests': 'error',
+            'vitest/valid-expect': 'error',
         },
     },
     ...[...angular.configs.templateRecommended, ...angular.configs.templateAccessibility].map((config) => ({
