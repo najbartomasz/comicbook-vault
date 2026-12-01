@@ -1,0 +1,14 @@
+{
+    "name": "api-db-schema",
+    "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/api/db/schema/src",
+    "projectType": "library",
+    "tags": ["side:api", "scope:db", "feature:db-schema"],
+    "targets": {
+        "typecheck": {
+            "options": {
+                "commands": ["tsc --noEmit -p tsconfig.lib.json"]
+            }
+        }
+    }
+}
