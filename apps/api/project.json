@@ -22,7 +22,8 @@
                 }
             },
             "readyWhen": {
-                "signal": true
+                "port": "{env.CBV_PORT ?? 3000}",
+                "host": "127.0.0.1"
             }
         },
         "typecheck": {

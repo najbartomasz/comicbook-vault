@@ -63,7 +63,7 @@
             },
             "dependsOn": [{ "projects": ["api"], "target": "serve", "waitFor": "ready" }],
             "options": {
-                "proxyConfig": "apps/web/proxy.config.mjs"
+                "proxyConfig": "apps/web/proxy.config.json"
             }
         },
         "test": {
