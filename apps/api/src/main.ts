@@ -1,13 +1,13 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app/app.module';
+import { configureApp, globalPrefix } from './app/configure-app';
 
 interface ReadySignal {
     emitReadySignal(server: unknown): boolean;
 }
 
 const host = '127.0.0.1';
-const globalPrefix = 'api';
 
 // Nx ships no usable types for this module, and webpack must not bundle it
 async function importReadySignal(specifier: string): Promise<ReadySignal> {
@@ -16,7 +16,7 @@ async function importReadySignal(specifier: string): Promise<ReadySignal> {
 
 async function bootstrap(): Promise<void> {
     const app = await NestFactory.create(AppModule);
-    app.setGlobalPrefix(globalPrefix);
+    configureApp(app);
     const port = Number(process.env['PORT'] ?? 3000);
     await app.listen(port, host);
     // Set when Nx waits for this server to be ready
