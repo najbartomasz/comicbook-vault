@@ -61,9 +61,9 @@
                     "buildTarget": "web:build:development"
                 }
             },
-            "dependsOn": ["api:serve"],
+            "dependsOn": [{ "projects": ["api"], "target": "serve", "waitFor": "ready" }],
             "options": {
-                "proxyConfig": "apps/web/proxy.conf.json"
+                "proxyConfig": "apps/web/proxy.config.mjs"
             }
         },
         "test": {
