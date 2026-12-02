@@ -26,8 +26,9 @@ hand until it is accepted.
 
 Follow `docs/adr/0002-commit-message-convention.md`:
 
-- The header is `type(scope): description`. The scope is required. The
-  description has at most 50 characters.
+- The header is `type(scope): description`. The type is one of those the
+  ADR lists. The scope is required. The description has at most 50
+  characters.
 - The body is required. It says what changed and why, and it is wrapped at
   72 columns.
 - Allowed scopes: `repo`, `adr`, `web`, `api`, `web-e2e`, `core-ui`,
