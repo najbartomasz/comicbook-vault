@@ -2,7 +2,14 @@
     "$schema": "./node_modules/nx/schemas/nx-schema.json",
     "namedInputs": {
         "default": ["{projectRoot}/**/*", "sharedGlobals"],
-        "production": ["default", "!{projectRoot}/**/*.spec.ts", "!{projectRoot}/tsconfig.spec.json", "!{projectRoot}/vitest.config.mts"],
+        "production": [
+            "default",
+            "!{projectRoot}/**/*.spec.ts",
+            "!{projectRoot}/tsconfig.spec.json",
+            "!{projectRoot}/vitest.config.mts",
+            "!{projectRoot}/drizzle.config.ts",
+            "!{projectRoot}/tsconfig.tools.json"
+        ],
         "sharedGlobals": ["{workspaceRoot}/.node-version", "{workspaceRoot}/tsconfig.*.json"]
     },
     "targetDefaults": {

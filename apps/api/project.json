@@ -28,7 +28,23 @@
         },
         "typecheck": {
             "options": {
-                "commands": ["tsc --noEmit -p tsconfig.app.json", "tsc --noEmit -p tsconfig.spec.json"]
+                "commands": [
+                    "tsc --noEmit -p tsconfig.app.json",
+                    "tsc --noEmit -p tsconfig.spec.json",
+                    "tsc --noEmit -p tsconfig.tools.json"
+                ]
+            }
+        },
+        "db-generate": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "drizzle-kit generate --config apps/api/drizzle.config.ts"
+            }
+        },
+        "db-migrate": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "drizzle-kit migrate --config apps/api/drizzle.config.ts"
             }
         },
         "build": {
