@@ -60,6 +60,14 @@ describe('AppModule', () => {
         expect((response.body as { openapi: string }).openapi).toMatch(/^3\./);
     });
 
+    it('reports the version of the api contract in the OpenAPI document', async () => {
+        // When
+        const response = await request(runningApp().getHttpServer() as Server).get('/api/docs-json');
+
+        // Then
+        expect((response.body as { info: { version: string } }).info.version).toBe('1');
+    });
+
     it('creates the database file and its folder', () => {
         // When
         runningApp().get<Database>(DATABASE);
