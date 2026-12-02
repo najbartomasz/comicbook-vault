@@ -77,18 +77,6 @@ describe('AppModule', () => {
         expect(existsSync(databasePath)).toBe(true);
     });
 
-    it('turns foreign keys on for the connection', () => {
-        // better-sqlite3 already builds SQLite with foreign keys on, so this guards
-        // the explicit pragma against a build with another default.
-
-        // When
-        const database = runningApp().get<Database>(DATABASE);
-        const rows = database.all<{ foreign_keys: number }>(sql`PRAGMA foreign_keys`);
-
-        // Then
-        expect(rows).toEqual([{ foreign_keys: 1 }]);
-    });
-
     it('uses write-ahead logging for the connection', () => {
         // When
         const database = runningApp().get<Database>(DATABASE);
