@@ -7,8 +7,8 @@ export default defineConfig({
         environment: 'node',
         include: ['src/**/*.spec.ts'],
         globals: false,
+        // Coverage is switched on by the nx test target (--coverage), so a plain vitest run during TDD is not held to the thresholds
         coverage: {
-            enabled: true,
             provider: 'v8',
             include: ['src/**/*.ts'],
             // main.ts only hands NestFactory's app to startApp, which is tested
