@@ -27,8 +27,7 @@ export default [
     {
         files: codeFiles,
         rules: {
-            // The api reads its version from the root package.json, the one file outside a project it may import.
-            '@nx/enforce-module-boundaries': ['error', { depConstraints: [], allow: [String.raw`/package\.json$`] }],
+            '@nx/enforce-module-boundaries': ['error', { depConstraints: [] }],
         },
     },
     ...[...angular.configs.tsRecommended].map((config) => ({ ...config, files: ['apps/web/**/*.ts', 'libs/web/**/*.ts'] })),
