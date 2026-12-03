@@ -59,6 +59,13 @@
             }
         },
         {
+            "plugin": "@nx/vitest",
+            "options": {
+                "testTargetName": "test",
+                "testMode": "run"
+            }
+        },
+        {
             "plugin": "@nx/webpack/plugin",
             "options": {
                 "buildTargetName": "build",
