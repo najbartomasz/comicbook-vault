@@ -54,9 +54,13 @@ const skippedRuleWarning = 'No cached ProjectGraph is available';
 export function buildEslintConfigText(boundariesModuleUrl: string): string {
     return [
         "import nx from '@nx/eslint-plugin';",
-        `import { boundaryConfig } from ${JSON.stringify(boundariesModuleUrl)};`,
+        `import { createBoundaryConfig } from ${JSON.stringify(boundariesModuleUrl)};`,
         '',
-        "export default [...nx.configs['flat/base'], ...nx.configs['flat/typescript'], ...boundaryConfig];",
+        'export default [',
+        "    ...nx.configs['flat/base'],",
+        "    ...nx.configs['flat/typescript'],",
+        '    ...createBoundaryConfig({ rootPath: import.meta.dirname }),',
+        '];',
         '',
     ].join('\n');
 }
