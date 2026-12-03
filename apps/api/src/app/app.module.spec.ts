@@ -42,13 +42,13 @@ describe('AppModule', () => {
         return app;
     };
 
-    it('answers GET /api with the greeting', async () => {
+    it('answers GET /api/health with ok once the database responds', async () => {
         // When
-        const response = await request(runningApp().getHttpServer() as Server).get('/api');
+        const response = await request(runningApp().getHttpServer() as Server).get('/api/health');
 
         // Then
         expect(response.status).toBe(200);
-        expect(response.body).toEqual({ message: 'Hello API' });
+        expect(response.body).toEqual({ status: 'ok' });
     });
 
     it('serves the OpenAPI document at GET /api/docs-json', async () => {

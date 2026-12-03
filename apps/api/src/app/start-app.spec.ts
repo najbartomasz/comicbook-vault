@@ -58,8 +58,8 @@ describe('startApp', () => {
         await startApp(pendingApp());
 
         // Then
-        const response = await request(`http://127.0.0.1:${String(port)}`).get('/api');
+        const response = await request(`http://127.0.0.1:${String(port)}`).get('/api/health');
         expect(response.status).toBe(200);
-        expect(response.body).toEqual({ message: 'Hello API' });
+        expect(response.body).toEqual({ status: 'ok' });
     });
 });
