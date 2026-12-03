@@ -59,6 +59,8 @@
         "drizzle-kit": "0.31.11",
         "eslint": "10.15.0",
         "eslint-config-prettier": "10.1.8",
+        "eslint-import-resolver-typescript": "4.4.5",
+        "eslint-plugin-boundaries": "7.4.4",
         "eslint-plugin-sonarjs": "4.2.2",
         "eslint-plugin-unicorn": "80.0.0",
         "markdownlint-cli2": "0.24.1",
