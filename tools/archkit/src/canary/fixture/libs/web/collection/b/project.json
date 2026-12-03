@@ -1,0 +1,6 @@
+{
+    "name": "web-collection-b",
+    "sourceRoot": "libs/web/collection/b/src",
+    "projectType": "library",
+    "tags": ["side:web", "scope:collection", "feature:collection-b"]
+}

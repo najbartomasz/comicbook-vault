@@ -15,7 +15,7 @@
     "targetDefaults": {
         "lint": {
             "cache": true,
-            "inputs": ["default", "{workspaceRoot}/eslint.config.mjs"]
+            "inputs": ["default", "{workspaceRoot}/eslint.config.mjs", "{workspaceRoot}/eslint/**/*"]
         },
         "typecheck": {
             "cache": true,

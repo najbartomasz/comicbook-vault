@@ -1,0 +1,6 @@
+{
+    "name": "common-core-types",
+    "sourceRoot": "libs/common/core/types/src",
+    "projectType": "library",
+    "tags": ["side:common", "scope:core", "feature:core-types"]
+}

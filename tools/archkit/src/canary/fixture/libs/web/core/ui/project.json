@@ -1,0 +1,6 @@
+{
+    "name": "web-core-ui",
+    "sourceRoot": "libs/web/core/ui/src",
+    "projectType": "library",
+    "tags": ["side:web", "scope:core", "feature:core-ui"]
+}
