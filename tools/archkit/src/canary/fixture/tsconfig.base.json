@@ -1,0 +1,21 @@
+{
+    "compilerOptions": {
+        "module": "preserve",
+        "paths": {
+            "@cbv/web/collection/a/domain": ["./libs/web/collection/a/src/domain/index.ts"],
+            "@cbv/web/collection/a/application": ["./libs/web/collection/a/src/application/index.ts"],
+            "@cbv/web/collection/a/infrastructure": ["./libs/web/collection/a/src/infrastructure/index.ts"],
+            "@cbv/web/collection/a/presentation": ["./libs/web/collection/a/src/presentation/index.ts"],
+            "@cbv/web/collection/b/application": ["./libs/web/collection/b/src/application/index.ts"],
+            "@cbv/web/collection/b/presentation": ["./libs/web/collection/b/src/presentation/index.ts"],
+            "@cbv/api/collection/a/domain": ["./libs/api/collection/a/src/domain/index.ts"],
+            "@cbv/api/collection/a/application": ["./libs/api/collection/a/src/application/index.ts"],
+            "@cbv/api/collection/a/infrastructure": ["./libs/api/collection/a/src/infrastructure/index.ts"],
+            "@cbv/common/collection/a/infrastructure": ["./libs/common/collection/a/src/infrastructure/index.ts"],
+            "@cbv/common/core/types/domain": ["./libs/common/core/types/src/domain/index.ts"],
+            "@cbv/web/core/ui/presentation": ["./libs/web/core/ui/src/presentation/index.ts"],
+            "@cbv/api/db/schema/infrastructure": ["./libs/api/db/schema/src/infrastructure/index.ts"],
+            "@cbv/api/db/schema/testing": ["./libs/api/db/schema/src/testing/index.ts"]
+        }
+    }
+}

@@ -1,0 +1,6 @@
+{
+    "name": "api-db-schema",
+    "sourceRoot": "libs/api/db/schema/src",
+    "projectType": "library",
+    "tags": ["side:api", "scope:db", "feature:db-schema"]
+}

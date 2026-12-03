@@ -5,6 +5,7 @@ import eslintConfigPrettier from 'eslint-config-prettier/flat';
 import sonarjs from 'eslint-plugin-sonarjs';
 import unicorn from 'eslint-plugin-unicorn';
 import tseslint from 'typescript-eslint';
+import { boundaryConfig } from './eslint/module-boundaries.mjs';
 
 const codeFiles = ['**/*.{ts,mts,cts,js,mjs,cjs}'];
 const scopeToCode = (configs) => configs.map((config) => ({ ...config, files: codeFiles }));
@@ -24,12 +25,7 @@ export default [
         },
     },
     ...scopeToCode([sonarjs.configs.recommended, unicorn.configs.recommended]),
-    {
-        files: codeFiles,
-        rules: {
-            '@nx/enforce-module-boundaries': ['error', { depConstraints: [] }],
-        },
-    },
+    ...boundaryConfig,
     ...[...angular.configs.tsRecommended].map((config) => ({ ...config, files: ['apps/web/**/*.ts', 'libs/web/**/*.ts'] })),
     {
         files: ['apps/web/**/*.ts', 'libs/web/**/*.ts'],

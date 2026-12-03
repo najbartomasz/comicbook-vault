@@ -1,0 +1,6 @@
+{
+    "name": "common-collection-a",
+    "sourceRoot": "libs/common/collection/a/src",
+    "projectType": "library",
+    "tags": ["side:common", "scope:collection", "feature:collection-a"]
+}
