@@ -51,8 +51,7 @@ explains itself. These rules apply:
 * **Squash merges.** The pull request title is the header and the pull request
   description is the body, so both obey the same rules.
 * **From the first commit.** The convention applies from the first commit.
-  Tooling enforces it from phase 6 of the bootstrap plan, but every earlier
-  commit already complies.
+  Tooling enforces it once installed, but every earlier commit already complies.
 
 ### Consequences
 
@@ -68,10 +67,9 @@ explains itself. These rules apply:
 ### Confirmation
 
 When this ADR was accepted, nothing checked the rules automatically: they were
-applied by hand, with `.gitmessage` as a reminder, and checked in review. From
-phase 6 of the bootstrap plan, commitlint checks every message (its rules are
-added in C51), and from phase 7 a CI job (C56) checks the title and description
-of a pull request and every commit on its branch.
+applied by hand, with `.gitmessage` as a reminder, and checked in review.
+Commitlint now checks every message, and a CI job checks the title and
+description of a pull request and every commit on its branch.
 
 ## Pros and Cons of the Options
 
