@@ -104,6 +104,23 @@ export const createBoundaryConfig = ({ rootPath }) => [
             'boundaries/no-unknown-files': 'error',
         },
     },
+    {
+        files: ['libs/web/*/*/src/presentation/**/*.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    paths: [
+                        {
+                            name: '@angular/router',
+                            allowImportNames: ['RouterLink'],
+                            message: 'Presentation may only use RouterLink; pages own navigation (ADR-0006).',
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ];
 
 export const boundaryConfig = createBoundaryConfig({ rootPath: path.resolve(import.meta.dirname, '..') });

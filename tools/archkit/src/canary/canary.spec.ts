@@ -195,6 +195,14 @@ const apiInfrastructureFile = canaryFileIn(apiCollection, 'infrastructure');
 const webInfrastructureFile = canaryFileIn(webCollection, 'infrastructure');
 const commonInfrastructureFile = canaryFileIn(commonCollection, 'infrastructure');
 
+const restrictedRouterImportCase = (name: string, importedName: string): CanaryCase => ({
+    name,
+    from: presentationFile,
+    importText: `import { ${importedName} } from '@angular/router';`,
+    expectRule: 'no-restricted-imports',
+    expectMessageIncludes: 'Presentation may only use RouterLink; pages own navigation',
+});
+
 const purityCases: readonly CanaryCase[] = [
     bannedImportCase('domain may not import angular', domainFile, '@angular/core', bannedExternal(inLayer('domain'))),
     bannedImportCase('domain may not import nest', domainFile, '@nestjs/common', bannedExternal(inLayer('domain'))),
@@ -272,6 +280,8 @@ const purityCases: readonly CanaryCase[] = [
         bannedPackage('@nestjs/common', inCommonSide),
     ),
     bannedImportCase('common may not import a node built-in', commonInfrastructureFile, 'node:path', bannedNodeModule(inCommonSide)),
+    restrictedRouterImportCase('presentation may not import Router', 'Router'),
+    restrictedRouterImportCase('presentation may not import ActivatedRoute', 'ActivatedRoute'),
 ];
 
 // Imports every rule must let through, so the rules are not simply blocking everything.
@@ -311,6 +321,11 @@ const legalCases: readonly LegalCanaryCase[] = [
         name: 'the Vitest setup file sits outside every layer folder without being reported',
         from: 'libs/web/collection/a/src/test-setup.ts',
         importText: 'export {};',
+    },
+    {
+        name: 'web presentation may import RouterLink',
+        from: presentationFile,
+        importText: "import { RouterLink } from '@angular/router';",
     },
 ];
 
