@@ -39,6 +39,47 @@ const layerPolicies = [
     layerPolicy('presentation', 'domain', { captured: { side: 'common', scope: 'core', feature: 'types' } }),
 ];
 
+// A file is a spec if it ends in .spec.ts, and specs may import any package for test utilities.
+const specFiles = { pattern: '**/*.spec.ts', category: 'test' };
+
+// What external packages each layer may use. Infrastructure is free; domain and application import
+// no package; presentation imports only Angular, except the HTTP client which belongs to infrastructure.
+// The common side keeps no framework, and each application side keeps its own.
+const purityPolicies = [
+    // Allow everything first, then ban what should not be allowed. The last matching policy wins.
+    { allow: { to: { module: { origin: ['external', 'core'] } } } },
+
+    // Domain and application import no external package and no Node.js built-in.
+    { from: { element: { type: 'domain' } }, disallow: { to: { module: { origin: ['external', 'core'] } } } },
+    { from: { element: { type: 'application' } }, disallow: { to: { module: { origin: ['external', 'core'] } } } },
+
+    // Presentation imports only Angular, not Nest or other packages. The HTTP client belongs to infrastructure.
+    { from: { element: { type: 'presentation' } }, disallow: { to: { module: { origin: 'external' } } } },
+    { from: { element: { type: 'presentation' } }, allow: { to: { module: { source: '@angular/*' } } } },
+    {
+        from: { element: { type: 'presentation' } },
+        disallow: { to: { module: { source: '@angular/common', internalPath: ['http', 'http/**'] } } },
+    },
+
+    // Spec files may import anything for test utilities.
+    { from: { file: { categories: 'test' } }, allow: { to: { module: { origin: ['external', 'core'] } } } },
+
+    // Side bans: api infrastructure keeps no Angular, web infrastructure keeps no Nest or database, and
+    // common keeps no framework in any layer.
+    { from: { element: { type: 'infrastructure', captured: { side: 'api' } } }, disallow: { to: { module: { source: '@angular/*' } } } },
+    { from: { element: { type: 'infrastructure', captured: { side: 'web' } } }, disallow: { to: { module: { source: '@nestjs/*' } } } },
+    { from: { element: { type: 'infrastructure', captured: { side: 'web' } } }, disallow: { to: { module: { source: 'drizzle-orm' } } } },
+    {
+        from: { element: { type: 'infrastructure', captured: { side: 'web' } } },
+        disallow: { to: { module: { source: 'better-sqlite3' } } },
+    },
+    { from: { element: { captured: { side: 'common' } } }, disallow: { to: { module: { source: '@angular/*' } } } },
+    { from: { element: { captured: { side: 'common' } } }, disallow: { to: { module: { source: '@nestjs/*' } } } },
+    { from: { element: { captured: { side: 'common' } } }, disallow: { to: { module: { source: 'drizzle-orm' } } } },
+    { from: { element: { captured: { side: 'common' } } }, disallow: { to: { module: { source: 'better-sqlite3' } } } },
+    { from: { element: { captured: { side: 'common' } } }, disallow: { to: { module: { origin: 'core' } } } },
+];
+
 /**
  * The boundary rules for a workspace. The root path is where the libs/ folder and tsconfig.base.json
  * are: the rules cannot assume the working directory, because Nx lints each project from its own folder.
@@ -53,11 +94,15 @@ export const createBoundaryConfig = ({ rootPath }) => [
             // The Vitest setup file Nx puts directly under src/ in a web lib belongs to no layer.
             'boundaries/ignore': ['libs/*/*/*/src/test-setup.ts'],
             'boundaries/elements': layers.map((type) => ({ type, pattern: `libs/*/*/*/src/${type}`, capture })),
+            'boundaries/files': [specFiles],
             'import/resolver': { typescript: { project: path.join(rootPath, 'tsconfig.base.json') } },
         },
         rules: {
             '@nx/enforce-module-boundaries': ['error', { depConstraints }],
-            'boundaries/dependencies': ['error', { default: 'disallow', policies: layerPolicies }],
+            'boundaries/dependencies': [
+                'error',
+                { default: 'disallow', checkAllOrigins: true, policies: [...layerPolicies, ...purityPolicies] },
+            ],
             'boundaries/no-unknown-files': 'error',
         },
     },

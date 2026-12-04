@@ -162,8 +162,131 @@ const layerCases: readonly CanaryCase[] = [
     },
 ];
 
+// Where a ban applies, as the boundaries plugin describes it in its messages: the layer, or a side for a
+// ban that applies to every layer of it.
+const inLayer = (layer: string, side?: string): string =>
+    side === undefined ? `elements of type "${layer}"` : `elements of type "${layer}" and captured values: side="${side}"`;
+const inCommonSide = 'elements of captured values: side="common"';
+
+// A package is banned by its name; a package with a banned subpath adds it, as in @angular/common/http.
+const bannedPackage = (name: string, where: string, subpath?: string): string => {
+    const internalPath = subpath === undefined ? '' : ' and module internalPath "' + subpath + '"';
+    return 'Dependencies with module source "' + name + '"' + internalPath + ' are not allowed in ' + where;
+};
+// A layer that may import no package at all gets this message, whatever the package is.
+const bannedExternal = (where: string): string => `Dependencies to entities of module with origin "external" are not allowed in ${where}`;
+// Every Node.js built-in is banned from a pure layer, with or without the node: prefix.
+const bannedNodeModule = (where: string): string => `Dependencies to entities of module with origin "core" are not allowed in ${where}`;
+
+const bannedImportCase = (name: string, from: string, importedModule: string, expectMessageIncludes: string): CanaryCase => ({
+    name,
+    from,
+    importText: importOf(importedModule),
+    expectRule: layerRule,
+    expectMessageIncludes,
+});
+
+// External packages belong to infrastructure. Domain and application import no package at all, and presentation
+// imports only Angular, except its HTTP client. Infrastructure is free, but a side keeps its own frameworks and
+// common keeps none. The bans are boundaries policies per layer; a case names its layer and the package.
+const domainFile = canaryFileIn(webCollection, 'domain');
+const presentationFile = canaryFileIn(webCollection, 'presentation');
+const apiInfrastructureFile = canaryFileIn(apiCollection, 'infrastructure');
+const webInfrastructureFile = canaryFileIn(webCollection, 'infrastructure');
+const commonInfrastructureFile = canaryFileIn(commonCollection, 'infrastructure');
+
+const purityCases: readonly CanaryCase[] = [
+    bannedImportCase('domain may not import angular', domainFile, '@angular/core', bannedExternal(inLayer('domain'))),
+    bannedImportCase('domain may not import nest', domainFile, '@nestjs/common', bannedExternal(inLayer('domain'))),
+    bannedImportCase('domain may not import drizzle', domainFile, 'drizzle-orm', bannedExternal(inLayer('domain'))),
+    bannedImportCase('domain may not import the database driver', domainFile, 'better-sqlite3', bannedExternal(inLayer('domain'))),
+    bannedImportCase('domain may not import zod', domainFile, 'zod', bannedExternal(inLayer('domain'))),
+    bannedImportCase('domain may not import rxjs', domainFile, 'rxjs', bannedExternal(inLayer('domain'))),
+    bannedImportCase('domain may not import a node built-in', domainFile, 'node:fs', bannedNodeModule(inLayer('domain'))),
+    bannedImportCase(
+        'api application may not import nest',
+        canaryFileIn(apiCollection, 'application'),
+        '@nestjs/common',
+        bannedExternal(inLayer('application')),
+    ),
+    bannedImportCase(
+        'api application may not import drizzle',
+        canaryFileIn(apiCollection, 'application'),
+        'drizzle-orm',
+        bannedExternal(inLayer('application')),
+    ),
+    bannedImportCase(
+        'api application may not import zod',
+        canaryFileIn(apiCollection, 'application'),
+        'zod',
+        bannedExternal(inLayer('application')),
+    ),
+    bannedImportCase(
+        'web application may not import angular',
+        canaryFileIn(webCollection, 'application'),
+        '@angular/core',
+        bannedExternal(inLayer('application')),
+    ),
+    bannedImportCase(
+        'web application may not import zod',
+        canaryFileIn(webCollection, 'application'),
+        'zod',
+        bannedExternal(inLayer('application')),
+    ),
+    bannedImportCase('presentation may not import zod', presentationFile, 'zod', bannedExternal(inLayer('presentation'))),
+    bannedImportCase('presentation may not import nest', presentationFile, '@nestjs/common', bannedExternal(inLayer('presentation'))),
+    bannedImportCase(
+        'presentation may not import the http client',
+        presentationFile,
+        '@angular/common/http',
+        bannedPackage('@angular/common', inLayer('presentation'), 'http'),
+    ),
+    bannedImportCase(
+        'api infrastructure may not import angular',
+        apiInfrastructureFile,
+        '@angular/core',
+        bannedPackage('@angular/core', inLayer('infrastructure', 'api')),
+    ),
+    bannedImportCase(
+        'web infrastructure may not import nest',
+        webInfrastructureFile,
+        '@nestjs/common',
+        bannedPackage('@nestjs/common', inLayer('infrastructure', 'web')),
+    ),
+    bannedImportCase(
+        'web infrastructure may not import drizzle',
+        webInfrastructureFile,
+        'drizzle-orm',
+        bannedPackage('drizzle-orm', inLayer('infrastructure', 'web')),
+    ),
+    bannedImportCase(
+        'common may not import angular',
+        commonInfrastructureFile,
+        '@angular/core',
+        bannedPackage('@angular/core', inCommonSide),
+    ),
+    bannedImportCase(
+        'common may not import nest',
+        commonInfrastructureFile,
+        '@nestjs/common',
+        bannedPackage('@nestjs/common', inCommonSide),
+    ),
+    bannedImportCase('common may not import a node built-in', commonInfrastructureFile, 'node:path', bannedNodeModule(inCommonSide)),
+];
+
 // Imports every rule must let through, so the rules are not simply blocking everything.
 const legalCases: readonly LegalCanaryCase[] = [
+    { name: 'the common contract may import zod', from: commonInfrastructureFile, importText: importOf('zod') },
+    { name: 'api infrastructure may import nest', from: apiInfrastructureFile, importText: importOf('@nestjs/common') },
+    { name: 'api infrastructure may import a node built-in', from: apiInfrastructureFile, importText: importOf('node:fs') },
+    { name: 'web infrastructure may import the http client', from: webInfrastructureFile, importText: importOf('@angular/common/http') },
+    { name: 'web presentation may import angular', from: presentationFile, importText: importOf('@angular/core') },
+    { name: 'web presentation may import angular material', from: presentationFile, importText: importOf('@angular/material/button') },
+    {
+        name: 'a spec file in the domain may import the test runner',
+        from: 'libs/web/collection/a/src/domain/canary.spec.ts',
+        importText: importOf('vitest'),
+    },
     {
         name: 'an api library may import a common library',
         from: canaryFileIn(apiCollection, 'infrastructure'),
@@ -222,6 +345,15 @@ describe.concurrent('canary', { timeout: canaryTimeoutInMilliseconds }, () => {
 
         // Then the expected rule reports it
         expect(messages).toContainEqual(reportedBy(layerCase));
+    });
+
+    it.each(purityCases)('purity: $name', async (purityCase) => {
+        // Given an import of a package a pure layer may not use, written into the fixture workspace
+        // When the shared boundary rules lint it
+        const messages = await runCanary(purityCase);
+
+        // Then the expected rule reports it
+        expect(messages).toContainEqual(reportedBy(purityCase));
     });
 
     it.each(legalCases)('legal: $name', async (legalCase) => {
