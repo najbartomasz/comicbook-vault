@@ -12,7 +12,7 @@ const codeFiles = ['**/*.{ts,mts,cts,js,mjs,cjs}'];
 
 // Nx tags constrain imports between projects. An app may import anything; a side may import itself
 // and the common side, and the common side only itself.
-const depConstraints = [
+const dependencyConstraints = [
     { sourceTag: 'side:web', onlyDependOnLibsWithTags: ['side:web', 'side:common'] },
     { sourceTag: 'side:api', onlyDependOnLibsWithTags: ['side:api', 'side:common'] },
     { sourceTag: 'side:common', onlyDependOnLibsWithTags: ['side:common'] },
@@ -80,10 +80,8 @@ const purityPolicies = [
     { from: { element: { captured: { side: 'common' } } }, disallow: { to: { module: { origin: 'core' } } } },
 ];
 
-/**
- * The boundary rules for a workspace. The root path is where the libs/ folder and tsconfig.base.json
- * are: the rules cannot assume the working directory, because Nx lints each project from its own folder.
- */
+// The boundary rules for a workspace. The root path is where the libs/ folder and tsconfig.base.json
+// are: the rules cannot assume the working directory, because Nx lints each project from its own folder.
 export const createBoundaryConfig = ({ rootPath }) => [
     {
         files: codeFiles,
@@ -98,7 +96,7 @@ export const createBoundaryConfig = ({ rootPath }) => [
             'import/resolver': { typescript: { project: path.join(rootPath, 'tsconfig.base.json') } },
         },
         rules: {
-            '@nx/enforce-module-boundaries': ['error', { depConstraints }],
+            '@nx/enforce-module-boundaries': ['error', { depConstraints: dependencyConstraints }],
             'boundaries/dependencies': [
                 'error',
                 { default: 'disallow', checkAllOrigins: true, policies: [...layerPolicies, ...purityPolicies] },
