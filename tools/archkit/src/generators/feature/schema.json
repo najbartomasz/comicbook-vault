@@ -1,0 +1,46 @@
+{
+    "$schema": "https://json-schema.org/schema",
+    "$id": "Feature",
+    "title": "Create a feature library",
+    "type": "object",
+    "properties": {
+        "scope": {
+            "type": "string",
+            "description": "Feature scope (business domain area, e.g., collection, covers, core, db) in kebab-case",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "x-prompt": "What scope (business domain area) does this feature belong to?"
+        },
+        "name": {
+            "type": "string",
+            "description": "Feature name in kebab-case",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "x-prompt": "What is the feature name (kebab-case)?"
+        },
+        "side": {
+            "type": "string",
+            "description": "Which side(s) this feature exists on",
+            "enum": ["both", "web", "api"],
+            "x-prompt": {
+                "message": "Which side(s) should this feature be on?",
+                "type": "list",
+                "items": [
+                    { "value": "both", "label": "both (web and api)" },
+                    { "value": "web", "label": "web only" },
+                    { "value": "api", "label": "api only" }
+                ]
+            }
+        },
+        "layers": {
+            "type": "array",
+            "description": "Layers to include. With side=both, presentation goes to web only; api gets the intersection with {domain, application, infrastructure}.",
+            "items": {
+                "type": "string",
+                "enum": ["domain", "application", "infrastructure", "presentation"]
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "x-prompt": "Which layers should be included?"
+        }
+    },
+    "required": ["scope", "name", "side", "layers"]
+}

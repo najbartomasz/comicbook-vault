@@ -99,6 +99,9 @@ importers:
       '@nx/angular':
         specifier: 24.0.6
         version: 24.0.6(b31b3c94433228f5bebff4d937c6bb58)
+      '@nx/devkit':
+        specifier: 24.0.6
+        version: 24.0.6(nx@24.0.6(@swc-node/register@1.11.1(@swc/core@1.15.47(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.15.47(@swc/helpers@0.5.24)))
       '@nx/eslint':
         specifier: 24.0.6
         version: 24.0.6(3fa2c4cd9a389de47936a4ee972618c6)

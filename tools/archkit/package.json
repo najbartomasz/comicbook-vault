@@ -2,5 +2,6 @@
     "name": "@cbv/archkit",
     "version": "0.0.1",
     "private": true,
-    "type": "commonjs"
+    "type": "commonjs",
+    "generators": "./generators.json"
 }
