@@ -15,3 +15,4 @@ CC0. Start a record with `/write-adr <title>`, and see
 | [0005](0005-lint-and-format-toolchain.md) | Lint and format toolchain | accepted | 2026-11-30 |
 | [0006](0006-maximal-typescript-strictness-with-skiplibcheck.md) | Maximal TypeScript strictness with skipLibCheck | accepted | 2026-12-01 |
 | [0007](0007-composition-root-pattern.md) | Composition Root Pattern | accepted | 2026-12-04 |
+| [0008](0008-browser-testing-for-web-libraries.md) | Browser testing for web libraries | accepted | 2026-12-08 |
