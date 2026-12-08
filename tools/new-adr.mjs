@@ -40,19 +40,19 @@ const DECISION_MAKERS_KEY = 'decisionMakers';
 const REQUIRED_TEXT_KEYS = [DECISION_MAKERS_KEY, 'context', 'consideredOptions', 'decisionOutcome'];
 
 /**
- * Something the script refuses to do, such as a bad title or a template it
- * can't use. The command line shows only its message. Any other error is a bug
- * and keeps its stack trace.
- */
+Something the script refuses to do, such as a bad title or a template it
+can't use. The command line shows only its message. Any other error is a bug
+and keeps its stack trace.
+*/
 class Refusal extends Error {}
 
 // The thin layer around the disk and the clock.
 
 /**
- * Creates the next numbered ADR in `adrFolder` and adds its row to the index.
- * It reads the folder, asks planNewAdr what to write, and only then writes, so
- * a refusal leaves the folder as it was. Returns the path of the new file.
- */
+Creates the next numbered ADR in `adrFolder` and adds its row to the index.
+It reads the folder, asks planNewAdr what to write, and only then writes, so
+a refusal leaves the folder as it was. Returns the path of the new file.
+*/
 export function createAdr(adrFolder, rawTitle, date, sections = {}) {
     const indexPath = path.join(adrFolder, INDEX_FILE_NAME);
     const plan = planNewAdr({
@@ -73,10 +73,10 @@ export function createAdr(adrFolder, rawTitle, date, sections = {}) {
 // The decisions: pure functions. No disk, no clock, nothing modified in place.
 
 /**
- * Works out what a new ADR looks like, from the title, today's date and what
- * the folder holds now. Returns the new file's name and content, and the index
- * with its new row. Throws a Refusal when it can't.
- */
+Works out what a new ADR looks like, from the title, today's date and what
+the folder holds now. Returns the new file's name and content, and the index
+with its new row. Throws a Refusal when it can't.
+*/
 function planNewAdr({ rawTitle, sections, today, existingFileNames, templateContent, indexContent }) {
     const { heading, slug } = describeTitle(rawTitle);
     checkText(sections);
@@ -91,17 +91,17 @@ function planNewAdr({ rawTitle, sections, today, existingFileNames, templateCont
 }
 
 /**
- * Checks the text given for the ADR. No text at all is fine: the template is
- * then copied as it is. Otherwise every key must be a known one holding text
- * that is not empty, and the required keys must be there.
- */
+Checks the text given for the ADR. No text at all is fine: the template is
+then copied as it is. Otherwise every key must be a known one holding text
+that is not empty, and the required keys must be there.
+*/
 function checkText(sections) {
     const keys = Object.keys(sections);
     if (keys.length === 0) {
         return;
     }
-    const knownKeys = [DECISION_MAKERS_KEY, ...Object.keys(SECTION_HEADINGS)];
-    const unknownKey = keys.find((key) => !knownKeys.includes(key));
+    const knownKeys = new Set([DECISION_MAKERS_KEY, ...Object.keys(SECTION_HEADINGS)]);
+    const unknownKey = keys.find((key) => !knownKeys.has(key));
     if (unknownKey !== undefined) {
         throw new Refusal(`the text has an unknown section "${unknownKey}"`);
     }
@@ -109,13 +109,15 @@ function checkText(sections) {
     if (badKey !== undefined) {
         throw new Refusal(`the text of "${badKey}" must be text that is not empty`);
     }
-    const missingKey = REQUIRED_TEXT_KEYS.find((key) => !(key in sections));
+    const missingKey = REQUIRED_TEXT_KEYS.find((key) => !Object.hasOwn(sections, key));
     if (missingKey !== undefined) {
         throw new Refusal(`the text has no "${missingKey}", which every ADR needs`);
     }
 }
 
-/** Checks a title and returns its heading text and its file-name slug. */
+/**
+Checks a title and returns its heading text and its file-name slug.
+*/
 function describeTitle(rawTitle) {
     const title = rawTitle.trim();
     if (title === '') {
@@ -131,7 +133,9 @@ function describeTitle(rawTitle) {
     return { heading: title.charAt(0).toUpperCase() + title.slice(1), slug };
 }
 
-/** The next ADR number as four digits: one above the highest `NNNN-*.md`. */
+/**
+The next ADR number as four digits: one above the highest `NNNN-*.md`.
+*/
 function nextAdrNumber(fileNames) {
     const numbers = fileNames.flatMap((fileName) => {
         const match = ADR_FILE_NAME_PATTERN.exec(fileName);
@@ -140,20 +144,22 @@ function nextAdrNumber(fileNames) {
     return String(Math.max(0, ...numbers) + 1).padStart(4, '0');
 }
 
-/** Lower-case ASCII letters and digits, words joined by single hyphens. */
+/**
+Lower-case ASCII letters and digits, words joined by single hyphens.
+*/
 function makeSlug(title) {
     return title
         .normalize('NFD')
-        .replace(/\p{Mark}/gu, '')
+        .replaceAll(/\p{Mark}/gu, '')
         .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
+        .replaceAll(/[^a-z0-9]+/g, '-')
+        .replaceAll(/^-|-$/g, '');
 }
 
 /**
- * The template with its status, date and heading lines changed, and the body
- * of each given section replaced by its text.
- */
+The template with its status, date and heading lines changed, and the body
+of each given section replaced by its text.
+*/
 function fillTemplate(templateContent, { heading, today, sections }) {
     const edits = [
         { pattern: /^status:/, newLine: `status: ${NEW_ADR_STATUS}`, missing: '"status:" line' },
@@ -161,7 +167,7 @@ function fillTemplate(templateContent, { heading, today, sections }) {
         { pattern: /^# /, newLine: `# ${heading}`, missing: '"#" heading' },
     ];
     const decisionMakersEdits =
-        DECISION_MAKERS_KEY in sections
+        Object.hasOwn(sections, DECISION_MAKERS_KEY)
             ? [
                   {
                       pattern: /^decision-makers:/,
@@ -170,35 +176,42 @@ function fillTemplate(templateContent, { heading, today, sections }) {
                   },
               ]
             : [];
-    const editedLines = [...edits, ...decisionMakersEdits].reduce(replaceFirstTemplateLine, templateContent.split('\n'));
+    const editedLines = applyEach(templateContent.split('\n'), [...edits, ...decisionMakersEdits], replaceFirstTemplateLine);
     const sectionEntries = Object.entries(sections).filter(([key]) => key !== DECISION_MAKERS_KEY);
-    const filledLines = sectionEntries.reduce(replaceSectionBody, editedLines);
+    const filledLines = applyEach(editedLines, sectionEntries, replaceSectionBody);
     const hasText = Object.keys(sections).length > 0;
     return (hasText ? removeUnusedParts(filledLines, sections) : filledLines).join('\n');
 }
 
 /**
- * The lines without the sections that were not given and without the
- * template's comment lines, which only guide whoever fills the template in.
- */
+The lines without the sections that were not given and without the
+template's comment lines, which only guide whoever fills the template in.
+*/
 function removeUnusedParts(lines, sections) {
-    const omittedSectionKeys = Object.keys(SECTION_HEADINGS).filter((sectionKey) => !(sectionKey in sections));
-    return omittedSectionKeys.reduce(removeSection, lines).filter((line) => !COMMENT_LINE_PATTERN.test(line));
+    const omittedSectionKeys = Object.keys(SECTION_HEADINGS).filter((sectionKey) => !Object.hasOwn(sections, sectionKey));
+    return applyEach(lines, omittedSectionKeys, removeSection).filter((line) => !COMMENT_LINE_PATTERN.test(line));
 }
 
 /**
- * A copy of the template's lines with one section removed: its heading and its
- * body. The comment line above the heading goes with the other comments.
- */
+The lines after `change` was applied for each item in turn, first to last.
+*/
+function applyEach(lines, items, change) {
+    return items.length === 0 ? lines : applyEach(change(lines, items[0]), items.slice(1), change);
+}
+
+/**
+A copy of the template's lines with one section removed: its heading and its
+body. The comment line above the heading goes with the other comments.
+*/
 function removeSection(lines, sectionKey) {
     const { headingIndex, bodyEnd } = locateSection(lines, sectionKey);
     return lines.toSpliced(headingIndex, bodyEnd - headingIndex);
 }
 
 /**
- * A copy of the template's lines with the body under one section's heading
- * replaced by `text`.
- */
+A copy of the template's lines with the body under one section's heading
+replaced by `text`.
+*/
 function replaceSectionBody(lines, [sectionKey, text]) {
     const { headingIndex, bodyEnd } = locateSection(lines, sectionKey);
     const bodyLength = bodyEnd - headingIndex - 1;
@@ -206,11 +219,11 @@ function replaceSectionBody(lines, [sectionKey, text]) {
 }
 
 /**
- * Where a section sits in the template: the index of its heading and the
- * index where its body ends. The body ends at the next section heading, so
- * the placeholder headings of a section's own options belong to it, and a
- * comment line right above that next heading does not.
- */
+Where a section sits in the template: the index of its heading and the
+index where its body ends. The body ends at the next section heading, so
+the placeholder headings of a section's own options belong to it, and a
+comment line right above that next heading does not.
+*/
 function locateSection(lines, sectionKey) {
     const sectionHeading = SECTION_HEADINGS[sectionKey];
     const headingIndex = lines.indexOf(sectionHeading);
@@ -222,7 +235,9 @@ function locateSection(lines, sectionKey) {
     return { headingIndex, bodyEnd: findBodyEnd(lines, nextHeadingIndex) };
 }
 
-/** A copy of the template's lines with the first line the edit matches replaced. */
+/**
+A copy of the template's lines with the first line the edit matches replaced.
+*/
 function replaceFirstTemplateLine(lines, { pattern, newLine, missing }) {
     const lineIndex = lines.findIndex((line) => pattern.test(line));
     if (lineIndex === -1) {
@@ -232,9 +247,9 @@ function replaceFirstTemplateLine(lines, { pattern, newLine, missing }) {
 }
 
 /**
- * Where a section's body ends, given the index of the next section heading
- * (-1 for none): at that heading, or at the comment line right above it.
- */
+Where a section's body ends, given the index of the next section heading
+(-1 for none): at that heading, or at the comment line right above it.
+*/
 function findBodyEnd(lines, nextHeadingIndex) {
     if (nextHeadingIndex === -1) {
         return lines.length;
@@ -243,7 +258,9 @@ function findBodyEnd(lines, nextHeadingIndex) {
     return hasCommentAbove ? nextHeadingIndex - 1 : nextHeadingIndex;
 }
 
-/** The index with `newRow` added right below the last line of its table. */
+/**
+The index with `newRow` added right below the last line of its table.
+*/
 function addIndexRow(indexContent, newRow) {
     const lines = indexContent.split('\n');
     const lastTableLine = lines.findLastIndex((line) => line.startsWith('|'));
@@ -253,7 +270,9 @@ function addIndexRow(indexContent, newRow) {
     return lines.toSpliced(lastTableLine + 1, 0, newRow).join('\n');
 }
 
-/** A date as YYYY-MM-DD, in local time. */
+/**
+A date as YYYY-MM-DD, in local time.
+*/
 function formatDate(date) {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -263,7 +282,9 @@ function formatDate(date) {
 
 // The command line.
 
-/** The ADR text from the JSON that was given, or a Refusal when it isn't a JSON object. */
+/**
+The ADR text from the JSON that was given, or a Refusal when it isn't a JSON object.
+*/
 function parseText(jsonText) {
     const parsedText = parseJson(jsonText);
     if (parsedText === null || typeof parsedText !== 'object' || Array.isArray(parsedText)) {
@@ -272,7 +293,9 @@ function parseText(jsonText) {
     return parsedText;
 }
 
-/** The value in jsonText, or a Refusal that says it is not valid JSON. */
+/**
+The value in jsonText, or a Refusal that says it is not valid JSON.
+*/
 function parseJson(jsonText) {
     try {
         return JSON.parse(jsonText);
@@ -282,11 +305,11 @@ function parseJson(jsonText) {
 }
 
 /**
- * Runs the command line and returns the exit code. A Refusal, a file-system
- * error (ENOENT, EACCES) and an argument error all carry a message the user
- * can act on, so they are shown as one line. Anything else is a bug and keeps
- * its stack trace.
- */
+Runs the command line and returns the exit code. A Refusal, a file-system
+error (ENOENT, EACCES) and an argument error all carry a message the user
+can act on, so they are shown as one line. Anything else is a bug and keeps
+its stack trace.
+*/
 function runCli(commandLineArguments) {
     try {
         const { values, positionals } = parseArgs({
