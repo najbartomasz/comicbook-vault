@@ -61,7 +61,8 @@ function deleteGeneratedScaffold(tree: Tree, projectRoot: string): void {
     }
 }
 
-function alignApiVitestConfig(tree: Tree, projectRoot: string): void {
+// The api and common libraries run their tests in Node.js, with explicit imports and spec files only
+function alignNodeVitestConfig(tree: Tree, projectRoot: string): void {
     const vitestConfigPath = joinPathFragments(projectRoot, 'vitest.config.mts');
     const content = tree.read(vitestConfigPath, 'utf8') ?? '';
     const aligned = content
@@ -197,9 +198,7 @@ export async function createFeatureLibrary(tree: Tree, scope: string, feature: s
             }),
         );
 
-        if (side === 'api') {
-            alignApiVitestConfig(tree, directory);
-        }
+        alignNodeVitestConfig(tree, directory);
     }
 
     // Post-process the generated project
@@ -214,11 +213,26 @@ export async function createFeatureLibrary(tree: Tree, scope: string, feature: s
     }
 }
 
+// The stub has no statements, so a fresh library meets the coverage threshold. It does not import zod
+// yet, because an unused import fails noUnusedLocals.
+function addContractStub(tree: Tree, scope: string, feature: string): void {
+    tree.write(
+        joinPathFragments('libs', 'common', scope, feature, 'src', 'infrastructure', `${feature}.contract.ts`),
+        `// The Zod contract of the ${feature} feature, shared by its web and api libraries.\nexport {};\n`,
+    );
+}
+
 export async function featureGenerator(tree: Tree, options: FeatureGeneratorSchema) {
     validateOptions(tree, options);
 
     for (const side of sidesOf(options)) {
         await createFeatureLibrary(tree, options.scope, options.name, side, layersForSide(side, options));
+    }
+
+    // A feature on both sides shares its contract through a common library
+    if (options.side === 'both') {
+        await createFeatureLibrary(tree, options.scope, options.name, 'common', ['infrastructure']);
+        addContractStub(tree, options.scope, options.name);
     }
 
     await formatFiles(tree);
