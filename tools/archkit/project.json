@@ -4,6 +4,7 @@
     "sourceRoot": "tools/archkit/src",
     "projectType": "library",
     "tags": [],
+    "implicitDependencies": ["tag:side:*"],
     "targets": {
         "typecheck": {},
         "test": {

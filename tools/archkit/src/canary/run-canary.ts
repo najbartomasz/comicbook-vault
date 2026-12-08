@@ -50,16 +50,18 @@ const eslintExitCodeWithLintErrors = 1;
 // The boundary rule prints this and skips itself when the project graph has not been built.
 const skippedRuleWarning = 'No cached ProjectGraph is available';
 
-// The workspace's ESLint config: TypeScript parsing, the Nx plugin and the real boundary rules.
+// The workspace's ESLint config: TypeScript parsing, the Nx plugin and the real boundary rules, with the
+// feature constraints of the fixture workspace.
 export function buildEslintConfigText(boundariesModuleUrl: string): string {
     return [
         "import nx from '@nx/eslint-plugin';",
         `import { createBoundaryConfig } from ${JSON.stringify(boundariesModuleUrl)};`,
+        "import featureConstraints from './feature-constraints.json' with { type: 'json' };",
         '',
         'export default [',
         "    ...nx.configs['flat/base'],",
         "    ...nx.configs['flat/typescript'],",
-        '    ...createBoundaryConfig({ rootPath: import.meta.dirname }),',
+        '    ...createBoundaryConfig({ rootPath: import.meta.dirname, featureConstraints }),',
         '];',
         '',
     ].join('\n');

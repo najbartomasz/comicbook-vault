@@ -1,0 +1,10 @@
+[
+    {
+        "sourceTag": "feature:core-ui",
+        "onlyDependOnLibsWithTags": ["feature:core-ui", "scope:core", "scope:db"]
+    },
+    {
+        "sourceTag": "feature:db-schema",
+        "onlyDependOnLibsWithTags": ["feature:db-schema", "scope:core", "scope:db"]
+    }
+]

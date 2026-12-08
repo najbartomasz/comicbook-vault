@@ -97,6 +97,21 @@ const sideCases: readonly CanaryCase[] = [
     },
 ];
 
+const webCollectionB = 'web/collection/b';
+const webCoreUi = 'web/core/ui';
+
+// A feature may only import itself and the shared scopes, core and db. Nx tags cannot say "the same feature as me",
+// so every feature has its own constraint in eslint/feature-constraints.json.
+const featureCases: readonly CanaryCase[] = [
+    {
+        name: 'a web feature may not import another feature of the same side',
+        from: canaryFileIn(webCollection, 'presentation'),
+        importText: importOf(aliasOf(webCollectionB, 'presentation')),
+        expectRule: nxBoundaryRule,
+        expectMessageIncludes: 'A project tagged with "feature:collection-a" can only depend on libs tagged with',
+    },
+];
+
 // A layer folder, as the boundaries plugin describes it in its messages: its layer and the side, scope and
 // feature captured from the library's path.
 const layerElement = (library: string, layer: string): string => {
@@ -308,6 +323,11 @@ const legalCases: readonly LegalCanaryCase[] = [
         importText: importOf(aliasOf(apiDatabaseSchema, 'infrastructure')),
     },
     {
+        name: 'web presentation may import the core ui presentation of another feature',
+        from: canaryFileIn(webCollection, 'presentation'),
+        importText: importOf(aliasOf(webCoreUi, 'presentation')),
+    },
+    {
         name: 'web presentation may import its application layer through the relative index.ts',
         from: canaryFileIn(webCollection, 'presentation'),
         importText: importOf('../application'),
@@ -351,6 +371,15 @@ describe.concurrent('canary', { timeout: canaryTimeoutInMilliseconds }, () => {
 
         // Then the expected rule reports it
         expect(messages).toContainEqual(reportedBy(sideCase));
+    });
+
+    it.each(featureCases)('feature: $name', async (featureCase) => {
+        // Given an import from one feature into another, written into the fixture workspace
+        // When the shared boundary rules lint it
+        const messages = await runCanary(featureCase);
+
+        // Then the expected rule reports it
+        expect(messages).toContainEqual(reportedBy(featureCase));
     });
 
     it.each(layerCases)('layer: $name', async (layerCase) => {
