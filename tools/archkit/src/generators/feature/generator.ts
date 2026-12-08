@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument */
-// The above rules are disabled because Nx's Tree API uses `any` types extensively
 import {
     formatFiles,
     readProjectConfiguration,
@@ -13,7 +11,7 @@ import {
 import { libraryGenerator as angularLibraryGenerator } from '@nx/angular/generators';
 import { libraryGenerator as jsLibraryGenerator } from '@nx/js';
 import type { FeatureGeneratorSchema, Layer } from './schema';
-import { addLayerFolder, layersForSide, sidesOf, type SideType } from './layers';
+import { addLayerFolder, layersForSide, sidesOf, type SideType, type TsconfigBase } from './layers';
 import { validateOptions } from './validation';
 
 // The compiler options of the hand-made web library, libs/web/core/ui. Nx writes its own, which
@@ -27,6 +25,14 @@ const WEB_ANGULAR_COMPILER_OPTIONS = {
     extendedDiagnostics: { defaultCategory: 'error' },
 };
 
+// The parts of a project tsconfig that the generator reads or writes. Nx types the JSON as any.
+interface ProjectTsconfig {
+    extends?: string;
+    compilerOptions?: { module?: string; [option: string]: unknown };
+    angularCompilerOptions?: Record<string, unknown>;
+    references?: { path: string }[];
+}
+
 function getTsconfigOverlay(side: SideType): string {
     const depth = 4; // libs/<side>/<scope>/<feature> is 4 levels deep
     const prefix = '../'.repeat(depth);
@@ -39,8 +45,8 @@ function deleteGeneratedScaffold(tree: Tree, projectRoot: string): void {
     const libraryPath = joinPathFragments(projectRoot, 'src', 'lib');
 
     // Nx also adds an alias for src/index.ts; it would point at the deleted file
-    updateJson(tree, 'tsconfig.base.json', (json) => {
-        const aliases = Object.entries<string[]>(json.compilerOptions?.paths ?? {});
+    updateJson<TsconfigBase>(tree, 'tsconfig.base.json', (json) => {
+        const aliases = Object.entries(json.compilerOptions?.paths ?? {});
         const keptAliases = aliases.filter(([, targets]) => !targets.includes(`./${indexPath}`));
         json.compilerOptions = { ...json.compilerOptions, paths: Object.fromEntries(keptAliases) };
         return json;
@@ -88,7 +94,7 @@ function postProcessProject(tree: Tree, projectName: string, side: SideType): vo
     // Update tsconfig to extend the correct overlay
     const tsconfigPath = joinPathFragments(project.root, 'tsconfig.json');
     if (tree.exists(tsconfigPath)) {
-        updateJson(tree, tsconfigPath, (json) => {
+        updateJson<ProjectTsconfig>(tree, tsconfigPath, (json) => {
             json.extends = getTsconfigOverlay(side);
 
             if (side === 'web') {

@@ -5,6 +5,11 @@ import type { FeatureGeneratorSchema, Layer } from './schema';
 export type FeatureSide = 'web' | 'api';
 export type SideType = FeatureSide | 'common';
 
+// The part of tsconfig.base.json that the generator reads or writes: the aliases
+export interface TsconfigBase {
+    compilerOptions?: { paths?: Record<string, string[]> };
+}
+
 export function sidesOf(options: FeatureGeneratorSchema): FeatureSide[] {
     return options.side === 'both' ? ['web', 'api'] : [options.side];
 }
@@ -22,9 +27,6 @@ export function addLayerFolder(tree: Tree, projectRoot: string, side: SideType, 
     tree.write(indexPath, 'export {};\n');
 
     // Add the alias to tsconfig.base.json
-    interface TsconfigBase {
-        compilerOptions?: { paths?: Record<string, string[]> };
-    }
     const alias = `@cbv/${side}/${scope}/${feature}/${layer}`;
     updateJson<TsconfigBase>(tree, 'tsconfig.base.json', (json) => {
         json.compilerOptions ??= {};
