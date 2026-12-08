@@ -123,6 +123,12 @@ describe('feature generator validation', () => {
     });
 });
 
+const constraintFile = 'eslint/feature-constraints.json';
+const constraintOf = (feature: string): object => ({
+    sourceTag: `feature:${feature}`,
+    onlyDependOnLibsWithTags: [`feature:${feature}`, 'scope:core', 'scope:db'],
+});
+
 // Each test runs Nx's real library generators, which take several seconds
 describe('feature generator library creation', { timeout: 30_000 }, () => {
     let tree: Tree;
@@ -175,7 +181,8 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         expect(tree.exists('libs/api/collection/test-feature/src/application/index.ts')).toBe(true);
         expect(tree.exists('libs/api/collection/test-feature/src/infrastructure/index.ts')).toBe(true);
         expect(tree.exists('libs/api/collection/test-feature/src/presentation/index.ts')).toBe(false);
-        const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions.paths;
+        const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions
+            .paths;
         expect(aliases['@cbv/api/collection/test-feature/presentation']).toBeUndefined();
         // Only the layer aliases remain: Nx's alias for the deleted src/index.ts must not stay behind
         expect(Object.keys(aliases)).toHaveLength(8);
@@ -232,7 +239,8 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         expect(tree.children('libs/common/collection/test-feature/src')).toEqual(['infrastructure']);
 
         // And its one alias points at the infrastructure barrel
-        const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions.paths;
+        const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions
+            .paths;
         expect(Object.keys(aliases).filter((alias) => alias.startsWith('@cbv/common/'))).toEqual([
             '@cbv/common/collection/test-feature/infrastructure',
         ]);
@@ -242,7 +250,12 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
     });
 
     it('puts a contract stub with a comment and no statements in the common library', async () => {
-        await featureGenerator(tree, { scope: 'collection', name: 'test-feature', side: 'both', layers: ['application', 'infrastructure', 'presentation'] });
+        await featureGenerator(tree, {
+            scope: 'collection',
+            name: 'test-feature',
+            side: 'both',
+            layers: ['application', 'infrastructure', 'presentation'],
+        });
 
         const contract = tree.read('libs/common/collection/test-feature/src/infrastructure/test-feature.contract.ts', 'utf8');
         expect(contract).toMatch(/^\/\/ /);
@@ -251,7 +264,12 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
     });
 
     it('extends the common overlay and runs the common tests in the node environment', async () => {
-        await featureGenerator(tree, { scope: 'collection', name: 'test-feature', side: 'both', layers: ['application', 'infrastructure', 'presentation'] });
+        await featureGenerator(tree, {
+            scope: 'collection',
+            name: 'test-feature',
+            side: 'both',
+            layers: ['application', 'infrastructure', 'presentation'],
+        });
 
         const commonTsconfig = readJson(tree, 'libs/common/collection/test-feature/tsconfig.json');
         expect(commonTsconfig.extends).toBe('../../../../tsconfig.common.json');
@@ -263,16 +281,17 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         expect(tree.exists('libs/common/collection/test-feature/eslint.config.mjs')).toBe(false);
     });
 
-    it.each([['web' as const, ['application', 'presentation'] as const], ['api' as const, ['application', 'infrastructure'] as const]])(
-        'creates no common library for a one-sided feature on the %s side',
-        async (side, layers) => {
-            await featureGenerator(tree, { scope: 'collection', name: 'test-feature', side, layers: [...layers] });
+    it.each([
+        ['web' as const, ['application', 'presentation'] as const],
+        ['api' as const, ['application', 'infrastructure'] as const],
+    ])('creates no common library for a one-sided feature on the %s side', async (side, layers) => {
+        await featureGenerator(tree, { scope: 'collection', name: 'test-feature', side, layers: [...layers] });
 
-            expect(tree.exists('libs/common')).toBe(false);
-            const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions.paths;
-            expect(Object.keys(aliases).filter((alias) => alias.startsWith('@cbv/common/'))).toEqual([]);
-        },
-    );
+        expect(tree.exists('libs/common')).toBe(false);
+        const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions
+            .paths;
+        expect(Object.keys(aliases).filter((alias) => alias.startsWith('@cbv/common/'))).toEqual([]);
+    });
 
     it('sets correct tsconfig extends for each side', async () => {
         const options: FeatureGeneratorSchema = {
@@ -381,6 +400,62 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         expect.soft(tree.exists('vitest.config.mts')).toBe(false);
     });
 
+    describe('the feature constraint', () => {
+        it('appends one entry for the feature, which may depend on itself and the core and db scopes', async () => {
+            // Given the constraint file with the entries of two existing features
+            tree.write(constraintFile, JSON.stringify([constraintOf('core-ui'), constraintOf('db-schema')]));
+
+            // When a feature is generated on both sides
+            await featureGenerator(tree, {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'both',
+                layers: ['application', 'infrastructure', 'presentation'],
+            });
+
+            // Then its one entry is in, sorted among the others, although it has three libraries
+            expect(readJson(tree, constraintFile)).toEqual([
+                constraintOf('collection-test-feature'),
+                constraintOf('core-ui'),
+                constraintOf('db-schema'),
+            ]);
+        });
+
+        it('keeps one entry when the file already has the entry of the feature', async () => {
+            tree.write(constraintFile, JSON.stringify([constraintOf('collection-test-feature')]));
+
+            await featureGenerator(tree, {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'web',
+                layers: ['application', 'presentation'],
+            });
+
+            expect(readJson(tree, constraintFile)).toEqual([constraintOf('collection-test-feature')]);
+        });
+
+        it('creates the file when there is none', async () => {
+            await featureGenerator(tree, {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'api',
+                layers: ['application', 'infrastructure'],
+            });
+
+            expect(readJson(tree, constraintFile)).toEqual([constraintOf('collection-test-feature')]);
+        });
+
+        it('adds nothing when the generator rejects the feature', async () => {
+            tree.write(constraintFile, JSON.stringify([constraintOf('core-ui')]));
+
+            await expect(
+                featureGenerator(tree, { scope: 'collection', name: 'test-feature', side: 'web', layers: ['presentation'] }),
+            ).rejects.toThrow();
+
+            expect(readJson(tree, constraintFile)).toEqual([constraintOf('core-ui')]);
+        });
+    });
+
     it('adds typecheck target to generated projects', async () => {
         const options: FeatureGeneratorSchema = {
             scope: 'collection',
@@ -485,7 +560,8 @@ describe('feature generator in a workspace with the real tsconfig files', { time
     it('keeps the aliases that already exist in tsconfig.base.json', async () => {
         await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
 
-        const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions.paths;
+        const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions
+            .paths;
         expect(aliases['@cbv/archkit']).toEqual(['./tools/archkit/src/index.ts']);
         expect(aliases['@cbv/web/core/test-feature/presentation']).toEqual(['./libs/web/core/test-feature/src/presentation/index.ts']);
     });
@@ -498,11 +574,21 @@ describe('feature generator in a workspace with the real tsconfig files', { time
     });
 
     it('creates only the api library, with its layers and aliases, for side=api', async () => {
-        await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'api', layers: ['domain', 'application', 'infrastructure'] });
+        await featureGenerator(tree, {
+            scope: 'core',
+            name: 'test-feature',
+            side: 'api',
+            layers: ['domain', 'application', 'infrastructure'],
+        });
 
-        expect(readProjectConfiguration(tree, 'api-core-test-feature').tags).toEqual(['side:api', 'scope:core', 'feature:core-test-feature']);
+        expect(readProjectConfiguration(tree, 'api-core-test-feature').tags).toEqual([
+            'side:api',
+            'scope:core',
+            'feature:core-test-feature',
+        ]);
         expect(tree.exists('libs/web/core/test-feature')).toBe(false);
-        const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions.paths;
+        const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions
+            .paths;
         expect(Object.keys(aliases).filter((alias) => alias.startsWith('@cbv/api/core/test-feature/'))).toEqual([
             '@cbv/api/core/test-feature/domain',
             '@cbv/api/core/test-feature/application',

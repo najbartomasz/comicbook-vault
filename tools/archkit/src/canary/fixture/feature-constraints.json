@@ -1,0 +1,42 @@
+[
+    {
+        "sourceTag": "feature:collection-a",
+        "onlyDependOnLibsWithTags": [
+            "feature:collection-a",
+            "scope:core",
+            "scope:db"
+        ]
+    },
+    {
+        "sourceTag": "feature:collection-b",
+        "onlyDependOnLibsWithTags": [
+            "feature:collection-b",
+            "scope:core",
+            "scope:db"
+        ]
+    },
+    {
+        "sourceTag": "feature:core-types",
+        "onlyDependOnLibsWithTags": [
+            "feature:core-types",
+            "scope:core",
+            "scope:db"
+        ]
+    },
+    {
+        "sourceTag": "feature:core-ui",
+        "onlyDependOnLibsWithTags": [
+            "feature:core-ui",
+            "scope:core",
+            "scope:db"
+        ]
+    },
+    {
+        "sourceTag": "feature:db-schema",
+        "onlyDependOnLibsWithTags": [
+            "feature:db-schema",
+            "scope:core",
+            "scope:db"
+        ]
+    }
+]

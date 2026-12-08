@@ -12,6 +12,7 @@ import { libraryGenerator as angularLibraryGenerator } from '@nx/angular/generat
 import { libraryGenerator as jsLibraryGenerator } from '@nx/js';
 import type { FeatureGeneratorSchema, Layer } from './schema';
 import { addLayerFolder, layersForSide, sidesOf, type SideType, type TsconfigBase } from './layers';
+import { addFeatureConstraint } from './constraints';
 import { validateOptions } from './validation';
 
 // The compiler options of the hand-made web library, libs/web/core/ui. Nx writes its own, which
@@ -234,6 +235,8 @@ export async function featureGenerator(tree: Tree, options: FeatureGeneratorSche
         await createFeatureLibrary(tree, options.scope, options.name, 'common', ['infrastructure']);
         addContractStub(tree, options.scope, options.name);
     }
+
+    addFeatureConstraint(tree, options.scope, options.name);
 
     await formatFiles(tree);
 }
