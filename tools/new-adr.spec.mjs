@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { createAdr } from './new-adr.mjs';
 
-const SCRIPT_PATH = fileURLToPath(new URL('./new-adr.mjs', import.meta.url));
+const SCRIPT_PATH = fileURLToPath(new URL('new-adr.mjs', import.meta.url));
 const REAL_ADR_FOLDER_URL = new URL('../docs/adr/', import.meta.url);
 
 // The real files, read once. The tests never write to them.
@@ -45,10 +45,10 @@ const MINIMAL_ADR_TEXT = {
 };
 
 /**
- * An empty throwaway folder in the system temp folder. It is deleted when the
- * test ends, so the real docs/adr is never touched. `testContext` is what
- * node:test hands to the running test.
- */
+An empty throwaway folder in the system temp folder. It is deleted when the
+test ends, so the real docs/adr is never touched. `testContext` is what
+node:test hands to the running test.
+*/
 function createTemporaryFolder(testContext) {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'new-adr-'));
     // Retries a few times: Windows can briefly lock files (a virus scanner, the indexer).
@@ -57,9 +57,9 @@ function createTemporaryFolder(testContext) {
 }
 
 /**
- * A throwaway ADR folder holding the real template and the real index, plus
- * the given ADR files as empty stand-ins.
- */
+A throwaway ADR folder holding the real template and the real index, plus
+the given ADR files as empty stand-ins.
+*/
 function createAdrFolder(
     testContext,
     {
@@ -77,46 +77,58 @@ function createAdrFolder(
     return adrFolder;
 }
 
-/** The index as it must look after `newRow` is added right below its table. */
+/**
+The index as it must look after `newRow` is added right below its table.
+*/
 function indexWithRowAdded(indexContent, newRow) {
     const lines = indexContent.split('\n');
     const lastTableLine = lines.findLastIndex((line) => line.startsWith('|'));
     return lines.toSpliced(lastTableLine + 1, 0, newRow).join('\n');
 }
 
-/** A file's content; the failure message names the file when it is missing. */
+/**
+A file's content; the failure message names the file when it is missing.
+*/
 function readExistingFile(folder, fileName) {
     const filePath = path.join(folder, fileName);
     assert.ok(fs.existsSync(filePath), `${fileName} should exist`);
     return fs.readFileSync(filePath, 'utf8');
 }
 
-/** The ADR files in the folder, sorted by name. */
+/**
+The ADR files in the folder, sorted by name.
+*/
 function listAdrFiles(folder) {
     return fs
         .readdirSync(folder)
         .filter((fileName) => /^\d{4}-/.test(fileName))
-        .toSorted();
+        .toSorted((first, second) => first.localeCompare(second));
 }
 
-/** Every file in the folder with its content, to show that nothing changed. */
+/**
+Every file in the folder with its content, to show that nothing changed.
+*/
 function snapshotFolder(folder) {
     return Object.fromEntries(
         fs
             .readdirSync(folder)
-            .toSorted()
+            .toSorted((first, second) => first.localeCompare(second))
             .map((fileName) => [fileName, fs.readFileSync(path.join(folder, fileName), 'utf8')]),
     );
 }
 
-/** Runs the script as a command, the way the skill will. */
+/**
+Runs the script as a command, the way the skill will.
+*/
 function runScript(...commandLineArguments) {
     return spawnSync(process.execPath, [SCRIPT_PATH, ...commandLineArguments], {
         encoding: 'utf8',
     });
 }
 
-/** Runs the script as a command with `standardInput` on its standard input. */
+/**
+Runs the script as a command with `standardInput` on its standard input.
+*/
 function runScriptWithInput(standardInput, ...commandLineArguments) {
     return spawnSync(process.execPath, [SCRIPT_PATH, ...commandLineArguments], {
         encoding: 'utf8',
@@ -124,7 +136,9 @@ function runScriptWithInput(standardInput, ...commandLineArguments) {
     });
 }
 
-/** Runs the script as a command, after loading a module that breaks something. */
+/**
+Runs the script as a command, after loading a module that breaks something.
+*/
 function runScriptWithPreload(preloadPath, ...commandLineArguments) {
     return spawnSync(process.execPath, ['--import', pathToFileURL(preloadPath).href, SCRIPT_PATH, ...commandLineArguments], {
         encoding: 'utf8',
@@ -439,7 +453,7 @@ describe('it refuses, and writes nothing, when', () => {
         const filesBefore = snapshotFolder(adrFolder);
 
         // When, Then
-        assert.throws(() => createAdr(adrFolder, '   ', FIXED_DATE), /title is empty/);
+        assert.throws(() => createAdr(adrFolder, ' '.repeat(3), FIXED_DATE), /title is empty/);
         assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
     });
 
@@ -499,7 +513,7 @@ describe('it refuses, and writes nothing, when', () => {
     });
 
     for (const { description, badValue } of [
-        { description: 'empty', badValue: '   ' },
+        { description: 'empty', badValue: ' '.repeat(3) },
         { description: 'not text', badValue: 42 },
     ]) {
         test(`the text of a section is ${description}`, (testContext) => {
@@ -704,7 +718,7 @@ describe('the command line', () => {
         // Then
         assert.equal(commandResult.status, 1);
         assert.match(commandResult.stderr, /^error: ENOENT: no such file or directory/m);
-        assert.doesNotMatch(commandResult.stderr, /^\s+at /m);
+        assert.doesNotMatch(commandResult.stderr, /^[ \t]+at /m);
     });
 
     test('shows an unknown option as a one-line error and writes nothing', (testContext) => {
@@ -718,7 +732,7 @@ describe('the command line', () => {
         // Then
         assert.equal(commandResult.status, 1);
         assert.match(commandResult.stderr, /^error: Unknown option '--bogus'/m);
-        assert.doesNotMatch(commandResult.stderr, /^\s+at /m);
+        assert.doesNotMatch(commandResult.stderr, /^[ \t]+at /m);
         assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
     });
 

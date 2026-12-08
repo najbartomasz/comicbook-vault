@@ -1,0 +1,28 @@
+{
+    "name": "repo",
+    "$schema": "node_modules/nx/schemas/project-schema.json",
+    "tags": [],
+    "targets": {
+        "lint": {
+            "executor": "nx:run-commands",
+            "cache": true,
+            "inputs": ["default", "{workspaceRoot}/eslint.config.mjs", "{workspaceRoot}/eslint/**/*"],
+            "options": {
+                "command": "eslint eslint.config.mjs eslint \"tools/*.mjs\""
+            }
+        },
+        "test": {
+            "executor": "nx:run-commands",
+            "cache": true,
+            "inputs": [
+                "{workspaceRoot}/tools/new-adr.mjs",
+                "{workspaceRoot}/tools/new-adr.spec.mjs",
+                "{workspaceRoot}/docs/adr/template.md",
+                "{workspaceRoot}/docs/adr/README.md"
+            ],
+            "options": {
+                "command": "node --test --experimental-test-coverage --test-coverage-exclude=\"**/*.spec.mjs\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tools/new-adr.spec.mjs"
+            }
+        }
+    }
+}
