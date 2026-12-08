@@ -1,19 +1,31 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument, @typescript-eslint/restrict-template-expressions */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument */
 // The above rules are disabled because Nx's Tree API uses `any` types extensively
 import {
     formatFiles,
-    getProjects,
+    readProjectConfiguration,
     type Tree,
     updateJson,
     type ProjectConfiguration,
+    type TargetConfiguration,
     updateProjectConfiguration,
     joinPathFragments,
 } from '@nx/devkit';
 import { libraryGenerator as angularLibraryGenerator } from '@nx/angular/generators';
 import { libraryGenerator as jsLibraryGenerator } from '@nx/js';
 import type { FeatureGeneratorSchema, Layer } from './schema';
-import { addLayerFolder, type SideType } from './layers';
+import { addLayerFolder, layersForSide, sidesOf, type SideType } from './layers';
 import { validateOptions } from './validation';
+
+// The compiler options of the hand-made web library, libs/web/core/ui. Nx writes its own, which
+// are looser and override the web overlay.
+const WEB_COMPILER_OPTIONS = { importHelpers: true };
+const WEB_ANGULAR_COMPILER_OPTIONS = {
+    strictInjectionParameters: true,
+    strictInputAccessModifiers: true,
+    strictStandalone: true,
+    strictTemplates: true,
+    extendedDiagnostics: { defaultCategory: 'error' },
+};
 
 function getTsconfigOverlay(side: SideType): string {
     const depth = 4; // libs/<side>/<scope>/<feature> is 4 levels deep
@@ -38,14 +50,9 @@ function deleteGeneratedScaffold(tree: Tree, projectRoot: string): void {
         tree.delete(indexPath);
     }
 
-    if (!tree.exists(libraryPath)) {
-        return;
+    if (tree.exists(libraryPath)) {
+        tree.delete(libraryPath);
     }
-
-    for (const child of tree.children(libraryPath)) {
-        tree.delete(joinPathFragments(libraryPath, child));
-    }
-    tree.delete(libraryPath);
 }
 
 function alignApiVitestConfig(tree: Tree, projectRoot: string): void {
@@ -58,11 +65,25 @@ function alignApiVitestConfig(tree: Tree, projectRoot: string): void {
     tree.write(vitestConfigPath, aligned);
 }
 
+// Angular's unit-test builder needs a build target, and a library has none. The library gets a
+// test-only one of its own. Pointing the builder at the app's build would work, but it would leak
+// the app's styles and assets into the tests and tie every library to the app. `test-build` is not
+// a real build and is not meant to be run alone.
+function webTestTargets(projectName: string, projectRoot: string): Record<string, TargetConfiguration> {
+    return {
+        'test-build': {
+            executor: '@angular/build:application',
+            options: { tsConfig: joinPathFragments(projectRoot, 'tsconfig.spec.json') },
+        },
+        test: {
+            executor: '@angular/build:unit-test',
+            options: { watch: false, browsers: ['chromiumHeadless'], buildTarget: `${projectName}:test-build` },
+        },
+    };
+}
+
 function postProcessProject(tree: Tree, projectName: string, side: SideType): void {
-    const project = getProjects(tree).get(projectName);
-    if (!project) {
-        return;
-    }
+    const project = readProjectConfiguration(tree, projectName);
 
     // Update tsconfig to extend the correct overlay
     const tsconfigPath = joinPathFragments(project.root, 'tsconfig.json');
@@ -70,29 +91,66 @@ function postProcessProject(tree: Tree, projectName: string, side: SideType): vo
         updateJson(tree, tsconfigPath, (json) => {
             json.extends = getTsconfigOverlay(side);
 
-            // Nx writes skipLibCheck into web tsconfigs; web libs must not set it
-            if (side === 'web' && json.compilerOptions?.skipLibCheck !== undefined) {
-                delete json.compilerOptions.skipLibCheck;
+            if (side === 'web') {
+                json.compilerOptions = WEB_COMPILER_OPTIONS;
+                json.angularCompilerOptions = WEB_ANGULAR_COMPILER_OPTIONS;
+                // Nx lists only the lib config because it was told to set up no test runner. The lint
+                // needs the spec config too, or it cannot find the specs (the app does the same).
+                json.references = [{ path: './tsconfig.lib.json' }, { path: './tsconfig.spec.json' }];
+            } else {
+                // Nx writes module: commonjs; the api overlay inherits the base setting instead
+                delete json.compilerOptions?.module;
+                if (Object.keys(json.compilerOptions ?? {}).length === 0) {
+                    delete json.compilerOptions;
+                }
             }
 
             return json;
         });
     }
 
-    // Add typecheck target
+    // The tsconfig.lib.json of the hand-made libraries. Nx's own adds declaration and source options
+    // that the typecheck rejects (inlineSources without sourceMap).
+    tree.write(
+        joinPathFragments(project.root, 'tsconfig.lib.json'),
+        JSON.stringify({ extends: './tsconfig.json', include: ['src/**/*.ts'], exclude: ['src/**/*.spec.ts'] }),
+    );
+
+    if (side === 'web') {
+        tree.write(
+            joinPathFragments(project.root, 'tsconfig.spec.json'),
+            JSON.stringify({ extends: './tsconfig.json', include: ['src/**/*.ts'] }),
+        );
+    }
+
+    // Add typecheck target, and the browser test targets for web
     const updatedProject: ProjectConfiguration = {
         ...project,
         targets: {
             ...project.targets,
             typecheck: {},
+            ...(side === 'web' && webTestTargets(projectName, project.root)),
         },
     };
     updateProjectConfiguration(tree, projectName, updatedProject);
+}
 
-    // Delete eslint.config.mjs if it exists (we use --linter=none, but check anyway)
-    const eslintConfigPath = joinPathFragments(project.root, 'eslint.config.mjs');
-    if (tree.exists(eslintConfigPath)) {
-        tree.delete(eslintConfigPath);
+// Root files that Nx's library generators edit or create as a side effect. A feature only
+// adds files under its own libs/ folders and aliases in tsconfig.base.json; the root files are
+// curated by hand, so they are put back as they were.
+const ROOT_FILES = ['package.json', 'nx.json', '.gitignore', '.prettierignore', 'eslint.config.mjs', 'vitest.config.mts'];
+
+async function keepingRootFiles(tree: Tree, runNxGenerator: () => Promise<unknown>): Promise<void> {
+    const rootFilesBefore = new Map(ROOT_FILES.map((name) => [name, tree.read(name, 'utf8')]));
+
+    await runNxGenerator();
+
+    for (const [name, content] of rootFilesBefore) {
+        if (content === null) {
+            tree.delete(name);
+        } else {
+            tree.write(name, content);
+        }
     }
 }
 
@@ -104,25 +162,34 @@ export async function createFeatureLibrary(tree: Tree, scope: string, feature: s
 
     // Choose the right generator based on side
     if (side === 'web') {
-        await angularLibraryGenerator(tree, {
-            name: projectName,
-            directory,
-            tags: tagsString,
-            linter: 'none',
-            unitTestRunner: 'vitest-analog' as never,
-            standalone: true,
-            skipModule: true,
-        });
+        await keepingRootFiles(tree, () =>
+            angularLibraryGenerator(tree, {
+                name: projectName,
+                directory,
+                tags: tagsString,
+                linter: 'none',
+                // The tests run through Angular's unit-test builder; the targets are added in postProcessProject.
+                // Nx does not export its UnitTestRunner enum, so the value is cast.
+                unitTestRunner: 'none' as never,
+                prefix: 'cbv',
+                standalone: true,
+                skipModule: true,
+                skipFormat: true,
+            }),
+        );
     } else {
         // api or common
-        await jsLibraryGenerator(tree, {
-            name: projectName,
-            directory,
-            tags: tagsString,
-            linter: 'none',
-            unitTestRunner: 'vitest',
-            bundler: 'none',
-        });
+        await keepingRootFiles(tree, () =>
+            jsLibraryGenerator(tree, {
+                name: projectName,
+                directory,
+                tags: tagsString,
+                linter: 'none',
+                unitTestRunner: 'vitest',
+                bundler: 'none',
+                skipFormat: true,
+            }),
+        );
 
         if (side === 'api') {
             alignApiVitestConfig(tree, directory);
@@ -141,44 +208,13 @@ export async function createFeatureLibrary(tree: Tree, scope: string, feature: s
     }
 }
 
-// Root files that Nx's library generators edit or create as a side effect. A feature only
-// adds files under its own libs/ folders and aliases in tsconfig.base.json; the root files are
-// curated by hand, so they are put back as they were.
-const ROOT_FILES = ['package.json', 'nx.json', '.gitignore', '.prettierignore', 'eslint.config.mjs', 'vitest.config.mts'];
-
-function readRootFiles(tree: Tree): Map<string, string | null> {
-    return new Map(ROOT_FILES.map((name) => [name, tree.read(name, 'utf8')]));
-}
-
-function restoreRootFiles(tree: Tree, rootFiles: Map<string, string | null>): void {
-    for (const [name, content] of rootFiles) {
-        if (content === null) {
-            tree.delete(name);
-        } else {
-            tree.write(name, content);
-        }
-    }
-}
-
 export async function featureGenerator(tree: Tree, options: FeatureGeneratorSchema) {
     validateOptions(tree, options);
-    const rootFilesBefore = readRootFiles(tree);
 
-    // Determine which sides to create
-    const sides: ('web' | 'api')[] = options.side === 'both' ? ['web', 'api'] : [options.side];
-
-    // Create a library for each side
-    for (const side of sides) {
-        // For side=both, api gets layers minus presentation
-        const layersForSide =
-            side === 'api' && options.side === 'both'
-                ? options.layers.filter((layer): layer is Layer => layer !== 'presentation')
-                : options.layers;
-
-        await createFeatureLibrary(tree, options.scope, options.name, side, layersForSide);
+    for (const side of sidesOf(options)) {
+        await createFeatureLibrary(tree, options.scope, options.name, side, layersForSide(side, options));
     }
 
-    restoreRootFiles(tree, rootFilesBefore);
     await formatFiles(tree);
 }
 

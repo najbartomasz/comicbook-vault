@@ -1,5 +1,6 @@
 import { getProjects, type Tree } from '@nx/devkit';
-import type { FeatureGeneratorSchema, Layer, Side } from './schema';
+import { layersForSide, sidesOf } from './layers';
+import type { FeatureGeneratorSchema, Layer } from './schema';
 
 const KEBAB_CASE_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 
@@ -51,17 +52,13 @@ export function validateOptions(tree: Tree, options: FeatureGeneratorSchema): vo
     validateNoDuplicate(tree, options.scope, options.name);
     validatePresentationNotOnApi(options);
 
-    const sides: Side[] = options.side === 'both' ? ['web', 'api'] : [options.side];
-    const apiLayers: Layer[] =
-        options.side === 'both' ? options.layers.filter((layer): layer is Layer => layer !== 'presentation') : options.layers;
-
-    for (const side of sides) {
-        const layersForSide = side === 'api' ? apiLayers : options.layers;
+    for (const side of sidesOf(options)) {
+        const layers = layersForSide(side, options);
 
         if (side === 'web') {
-            validateWebLayers(layersForSide);
-        } else if (side === 'api') {
-            validateApiLayers(layersForSide);
+            validateWebLayers(layers);
+        } else {
+            validateApiLayers(layers);
         }
     }
 }

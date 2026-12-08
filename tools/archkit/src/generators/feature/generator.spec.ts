@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, unicorn/numeric-separators-style */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 // Tree API and test setup use any types extensively
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -209,7 +209,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         expect(tsconfig.compilerOptions.paths['@cbv/api/collection/test-feature/infrastructure']).toEqual([
             './libs/api/collection/test-feature/src/infrastructure/index.ts',
         ]);
-    }, 30000);
+    });
 
     it('sets correct tsconfig extends for each side', async () => {
         const options: FeatureGeneratorSchema = {
@@ -287,16 +287,10 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
     });
 
     it('leaves the root files as they were', async () => {
-        // Given copies of the repo's real root files, with the web test packages the libs need
+        // Given copies of the repo's real root files
         const repositoryRoot = path.resolve(import.meta.dirname, '../../../../..');
         const copyOfRoot = (name: string): string => readFileSync(path.resolve(repositoryRoot, name), 'utf8');
         const packageJson = JSON.parse(copyOfRoot('package.json'));
-        packageJson.devDependencies = {
-            ...packageJson.devDependencies,
-            '@analogjs/vite-plugin-angular': '2.7.3',
-            '@analogjs/vitest-angular': '2.7.3',
-            jsdom: '27.1.0',
-        };
         const nxJson = JSON.parse(copyOfRoot('nx.json'));
         tree.write('package.json', JSON.stringify(packageJson));
         tree.write('nx.json', JSON.stringify(nxJson));
@@ -319,9 +313,10 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         expect.soft(readJson(tree, 'nx.json')).toEqual(nxJson);
         expect.soft(tree.read('.gitignore', 'utf8')).toBe(copyOfRoot('.gitignore'));
         expect.soft(tree.read('.prettierignore', 'utf8')).toBe(copyOfRoot('.prettierignore'));
+        // The test workspace reformats this file, so only Nx's own addition is checked
         expect.soft(tree.read('eslint.config.mjs', 'utf8')).not.toContain('timestamp');
         expect.soft(tree.exists('vitest.config.mts')).toBe(false);
-    }, 30000);
+    });
 
     it('adds typecheck target to generated projects', async () => {
         const options: FeatureGeneratorSchema = {
@@ -338,5 +333,117 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
 
         const apiProject = readProjectConfiguration(tree, 'api-collection-test-feature');
         expect(apiProject.targets?.['typecheck']).toBeDefined();
+    });
+});
+
+// The real tsconfig files decide which options Nx keeps in a generated tsconfig and which it drops
+describe('feature generator in a workspace with the real tsconfig files', { timeout: 30_000 }, () => {
+    let tree: Tree;
+    const repositoryRoot = path.resolve(import.meta.dirname, '../../../../..');
+    const copyOfRoot = (name: string): string => readFileSync(path.resolve(repositoryRoot, name), 'utf8');
+
+    beforeEach(() => {
+        tree = createTreeWithEmptyWorkspace();
+        tree.write('tsconfig.base.json', copyOfRoot('tsconfig.base.json'));
+        tree.write('tsconfig.web.json', copyOfRoot('tsconfig.web.json'));
+        tree.write('tsconfig.api.json', copyOfRoot('tsconfig.api.json'));
+    });
+
+    it('gives a web library the cbv selector prefix', async () => {
+        await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
+
+        expect(readJson(tree, 'libs/web/core/test-feature/project.json').prefix).toBe('cbv');
+    });
+
+    it('gives a web tsconfig the compiler options of the hand-made web library', async () => {
+        const handMade = JSON.parse(copyOfRoot('libs/web/core/ui/tsconfig.json'));
+
+        await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
+
+        const webTsconfig = readJson(tree, 'libs/web/core/test-feature/tsconfig.json');
+        expect(webTsconfig.compilerOptions).toEqual(handMade.compilerOptions);
+        expect(webTsconfig.angularCompilerOptions).toEqual(handMade.angularCompilerOptions);
+    });
+
+    it('gives a web library a test target that runs in the browser through its own test build', async () => {
+        await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
+
+        const project = readProjectConfiguration(tree, 'web-core-test-feature');
+        expect(project.targets?.['test-build']).toEqual({
+            executor: '@angular/build:application',
+            options: { tsConfig: 'libs/web/core/test-feature/tsconfig.spec.json' },
+        });
+        expect(project.targets?.['test']).toEqual({
+            executor: '@angular/build:unit-test',
+            options: { watch: false, browsers: ['chromiumHeadless'], buildTarget: 'web-core-test-feature:test-build' },
+        });
+    });
+
+    it('gives each library the tsconfig.lib.json of the hand-made libraries, which typechecks', async () => {
+        const handMadeWeb = JSON.parse(copyOfRoot('libs/web/core/ui/tsconfig.lib.json'));
+        const handMadeApi = JSON.parse(copyOfRoot('libs/api/db/schema/tsconfig.lib.json'));
+
+        await featureGenerator(tree, {
+            scope: 'core',
+            name: 'test-feature',
+            side: 'both',
+            layers: ['application', 'infrastructure', 'presentation'],
+        });
+
+        expect(readJson(tree, 'libs/web/core/test-feature/tsconfig.lib.json')).toEqual(handMadeWeb);
+        expect(readJson(tree, 'libs/api/core/test-feature/tsconfig.lib.json')).toEqual(handMadeApi);
+    });
+
+    it('references the spec tsconfig from the web tsconfig, as the app does, so that lint finds the specs', async () => {
+        await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
+
+        const webTsconfig = readJson(tree, 'libs/web/core/test-feature/tsconfig.json');
+        expect(webTsconfig.references).toEqual([{ path: './tsconfig.lib.json' }, { path: './tsconfig.spec.json' }]);
+    });
+
+    it('gives a web library a spec tsconfig like the app and no Vite test files', async () => {
+        await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
+
+        expect(readJson(tree, 'libs/web/core/test-feature/tsconfig.spec.json')).toEqual({
+            extends: './tsconfig.json',
+            include: ['src/**/*.ts'],
+        });
+        expect(tree.exists('libs/web/core/test-feature/vite.config.mts')).toBe(false);
+        expect(tree.exists('libs/web/core/test-feature/src/test-setup.ts')).toBe(false);
+    });
+
+    it('adds no module override to an api tsconfig', async () => {
+        await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'api', layers: ['application', 'infrastructure'] });
+
+        const apiTsconfig = readJson(tree, 'libs/api/core/test-feature/tsconfig.json');
+        expect(apiTsconfig.compilerOptions?.module).toBeUndefined();
+    });
+
+    it('keeps the aliases that already exist in tsconfig.base.json', async () => {
+        await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
+
+        const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions.paths;
+        expect(aliases['@cbv/archkit']).toEqual(['./tools/archkit/src/index.ts']);
+        expect(aliases['@cbv/web/core/test-feature/presentation']).toEqual(['./libs/web/core/test-feature/src/presentation/index.ts']);
+    });
+
+    it('creates only the web library for side=web', async () => {
+        await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
+
+        expect(tree.exists('libs/web/core/test-feature/project.json')).toBe(true);
+        expect(tree.exists('libs/api/core/test-feature')).toBe(false);
+    });
+
+    it('creates only the api library, with its layers and aliases, for side=api', async () => {
+        await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'api', layers: ['domain', 'application', 'infrastructure'] });
+
+        expect(readProjectConfiguration(tree, 'api-core-test-feature').tags).toEqual(['side:api', 'scope:core', 'feature:core-test-feature']);
+        expect(tree.exists('libs/web/core/test-feature')).toBe(false);
+        const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions.paths;
+        expect(Object.keys(aliases).filter((alias) => alias.startsWith('@cbv/api/core/test-feature/'))).toEqual([
+            '@cbv/api/core/test-feature/domain',
+            '@cbv/api/core/test-feature/application',
+            '@cbv/api/core/test-feature/infrastructure',
+        ]);
     });
 });
