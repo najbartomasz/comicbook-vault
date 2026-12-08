@@ -11,96 +11,14 @@ import {
 } from '@nx/devkit';
 import { libraryGenerator as angularLibraryGenerator } from '@nx/angular/generators';
 import { libraryGenerator as jsLibraryGenerator } from '@nx/js';
-import type { FeatureGeneratorSchema, Layer, Side } from './schema';
-
-const KEBAB_CASE_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
-
-function validateKebabCaseName(value: string): void {
-    if (!KEBAB_CASE_PATTERN.test(value)) {
-        throw new Error(`"${value}" must be in kebab-case (lowercase letters, numbers, and hyphens only, starting with a letter).`);
-    }
-}
-
-function validateNoDuplicate(tree: Tree, scope: string, name: string): void {
-    const featureTag = `feature:${scope}-${name}`;
-    const projects = getProjects(tree);
-
-    for (const [projectName, projectConfig] of projects) {
-        if (projectConfig.tags?.includes(featureTag)) {
-            const errorMessage = `A feature with tag "${featureTag}" already exists in project "${projectName}". Choose a different name or scope.`;
-            throw new Error(errorMessage);
-        }
-    }
-}
-
-function validateWebLayers(allLayers: Layer[]): void {
-    if (!allLayers.includes('application') || !allLayers.includes('presentation')) {
-        throw new Error(
-            'A web feature must include both "application" and "presentation" layers. ' +
-                'Pages and smart components live in presentation; use cases live in application.',
-        );
-    }
-}
-
-function validateApiLayers(layersForApi: Layer[]): void {
-    if (!layersForApi.includes('application') || !layersForApi.includes('infrastructure')) {
-        throw new Error(
-            'An api feature must include both "application" and "infrastructure" layers. ' +
-                'Use cases live in application; controllers and repositories live in infrastructure.',
-        );
-    }
-}
-
-function validatePresentationNotOnApi(options: FeatureGeneratorSchema): void {
-    if (options.side === 'api' && options.layers.includes('presentation')) {
-        throw new Error('Presentation layer cannot be on the api side. With side=both, presentation automatically goes to web only.');
-    }
-}
-
-export function validateOptions(tree: Tree, options: FeatureGeneratorSchema): void {
-    validateKebabCaseName(options.scope);
-    validateKebabCaseName(options.name);
-    validateNoDuplicate(tree, options.scope, options.name);
-    validatePresentationNotOnApi(options);
-
-    const sides: Side[] = options.side === 'both' ? ['web', 'api'] : [options.side];
-    const apiLayers: Layer[] =
-        options.side === 'both' ? options.layers.filter((layer): layer is Layer => layer !== 'presentation') : options.layers;
-
-    for (const side of sides) {
-        const layersForSide = side === 'api' ? apiLayers : options.layers;
-
-        if (side === 'web') {
-            validateWebLayers(layersForSide);
-        } else if (side === 'api') {
-            validateApiLayers(layersForSide);
-        }
-    }
-}
-
-type SideType = 'web' | 'api' | 'common';
+import type { FeatureGeneratorSchema, Layer } from './schema';
+import { addLayerFolder, type SideType } from './layers';
+import { validateOptions } from './validation';
 
 function getTsconfigOverlay(side: SideType): string {
     const depth = 4; // libs/<side>/<scope>/<feature> is 4 levels deep
     const prefix = '../'.repeat(depth);
     return `${prefix}tsconfig.${side}.json`;
-}
-
-export function addLayerFolder(tree: Tree, projectRoot: string, side: SideType, scope: string, feature: string, layer: Layer): void {
-    const layerPath = joinPathFragments(projectRoot, 'src', layer);
-    const indexPath = joinPathFragments(layerPath, 'index.ts');
-
-    // Create the layer folder with an empty export barrel
-    tree.write(indexPath, 'export {};\n');
-
-    // Add the alias to tsconfig.base.json
-    const alias = `@cbv/${side}/${scope}/${feature}/${layer}`;
-    updateJson(tree, 'tsconfig.base.json', (json) => {
-        json.compilerOptions ??= {};
-        json.compilerOptions.paths ??= {};
-        json.compilerOptions.paths[alias] = [`./${indexPath}`];
-        return json;
-    });
 }
 
 function deleteGeneratedScaffold(tree: Tree, projectRoot: string): void {
