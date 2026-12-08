@@ -178,7 +178,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions.paths;
         expect(aliases['@cbv/api/collection/test-feature/presentation']).toBeUndefined();
         // Only the layer aliases remain: Nx's alias for the deleted src/index.ts must not stay behind
-        expect(Object.keys(aliases)).toHaveLength(7);
+        expect(Object.keys(aliases)).toHaveLength(8);
 
         // Check that old src/index.ts and src/lib were deleted
         expect(tree.exists('libs/web/collection/test-feature/src/index.ts')).toBe(false);
@@ -186,7 +186,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         expect(tree.exists('libs/api/collection/test-feature/src/index.ts')).toBe(false);
         expect(tree.exists('libs/api/collection/test-feature/src/lib')).toBe(false);
 
-        // Check aliases in tsconfig.base.json (7 total: 4 web + 3 api)
+        // Check aliases in tsconfig.base.json (8 total: 4 web + 3 api + 1 common)
         const tsconfig = readJson(tree, 'tsconfig.base.json');
         expect(tsconfig.compilerOptions.paths['@cbv/web/collection/test-feature/domain']).toEqual([
             './libs/web/collection/test-feature/src/domain/index.ts',
@@ -210,6 +210,69 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             './libs/api/collection/test-feature/src/infrastructure/index.ts',
         ]);
     });
+
+    it('creates a common contract library for side=both, with an infrastructure folder only', async () => {
+        // Given a feature on both sides
+        // When it is generated
+        await featureGenerator(tree, {
+            scope: 'collection',
+            name: 'test-feature',
+            side: 'both',
+            layers: ['domain', 'application', 'infrastructure', 'presentation'],
+        });
+
+        // Then the common library exists with the side, scope and feature tags
+        const commonProject = readProjectConfiguration(tree, 'common-collection-test-feature');
+        expect(commonProject.root).toBe('libs/common/collection/test-feature');
+        expect(commonProject.tags).toEqual(['side:common', 'scope:collection', 'feature:collection-test-feature']);
+        expect(commonProject.targets?.['typecheck']).toBeDefined();
+
+        // And it has the infrastructure folder, whatever layers were asked for, and no other
+        expect(tree.exists('libs/common/collection/test-feature/src/infrastructure/index.ts')).toBe(true);
+        expect(tree.children('libs/common/collection/test-feature/src')).toEqual(['infrastructure']);
+
+        // And its one alias points at the infrastructure barrel
+        const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions.paths;
+        expect(Object.keys(aliases).filter((alias) => alias.startsWith('@cbv/common/'))).toEqual([
+            '@cbv/common/collection/test-feature/infrastructure',
+        ]);
+        expect(aliases['@cbv/common/collection/test-feature/infrastructure']).toEqual([
+            './libs/common/collection/test-feature/src/infrastructure/index.ts',
+        ]);
+    });
+
+    it('puts a contract stub with a comment and no statements in the common library', async () => {
+        await featureGenerator(tree, { scope: 'collection', name: 'test-feature', side: 'both', layers: ['application', 'infrastructure', 'presentation'] });
+
+        const contract = tree.read('libs/common/collection/test-feature/src/infrastructure/test-feature.contract.ts', 'utf8');
+        expect(contract).toMatch(/^\/\/ /);
+        expect(contract).toContain('export {};');
+        expect(contract).not.toContain('import');
+    });
+
+    it('extends the common overlay and runs the common tests in the node environment', async () => {
+        await featureGenerator(tree, { scope: 'collection', name: 'test-feature', side: 'both', layers: ['application', 'infrastructure', 'presentation'] });
+
+        const commonTsconfig = readJson(tree, 'libs/common/collection/test-feature/tsconfig.json');
+        expect(commonTsconfig.extends).toBe('../../../../tsconfig.common.json');
+        expect(commonTsconfig.compilerOptions?.module).toBeUndefined();
+        const vitestConfig = tree.read('libs/common/collection/test-feature/vitest.config.mts', 'utf8');
+        expect(vitestConfig).toContain("environment: 'node'");
+        expect(vitestConfig).toContain('globals: false');
+        expect(vitestConfig).toContain("include: ['src/**/*.spec.ts']");
+        expect(tree.exists('libs/common/collection/test-feature/eslint.config.mjs')).toBe(false);
+    });
+
+    it.each([['web' as const, ['application', 'presentation'] as const], ['api' as const, ['application', 'infrastructure'] as const]])(
+        'creates no common library for a one-sided feature on the %s side',
+        async (side, layers) => {
+            await featureGenerator(tree, { scope: 'collection', name: 'test-feature', side, layers: [...layers] });
+
+            expect(tree.exists('libs/common')).toBe(false);
+            const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions.paths;
+            expect(Object.keys(aliases).filter((alias) => alias.startsWith('@cbv/common/'))).toEqual([]);
+        },
+    );
 
     it('sets correct tsconfig extends for each side', async () => {
         const options: FeatureGeneratorSchema = {
