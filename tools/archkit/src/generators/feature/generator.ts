@@ -155,10 +155,14 @@ function postProcessProject(tree: Tree, projectName: string, side: SideType): vo
     }
 
     // The tsconfig.lib.json of the hand-made libraries. Nx's own adds declaration and source options
-    // that the typecheck rejects (inlineSources without sourceMap).
+    // that the typecheck rejects (inlineSources without sourceMap). Test helpers stay out of the build.
     tree.write(
         joinPathFragments(project.root, 'tsconfig.lib.json'),
-        JSON.stringify({ extends: './tsconfig.json', include: ['src/**/*.ts'], exclude: ['src/**/*.spec.ts'] }),
+        JSON.stringify({
+            extends: './tsconfig.json',
+            include: ['src/**/*.ts'],
+            exclude: ['src/**/*.spec.ts', 'src/testing/**'],
+        }),
     );
 
     if (side === 'web') {
