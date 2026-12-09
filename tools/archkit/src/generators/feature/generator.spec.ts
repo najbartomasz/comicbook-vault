@@ -152,6 +152,11 @@ async function loadVitestConfig(tree: Tree, projectRoot: string): Promise<Vitest
 
 const fullCoverage = { lines: 100, branches: 100, functions: 100, statements: 100 };
 
+// The web app the generator edits, as copies of the real files
+const routesFile = 'apps/web/src/app/app.routes.ts';
+const readRepositoryFile = (name: string): string => readFileSync(path.resolve(repositoryFolder, name), 'utf8');
+const countOccurrences = (text: string | null, pattern: RegExp): number => (text ?? '').split(pattern).length - 1;
+
 const constraintFile = 'eslint/feature-constraints.json';
 const constraintOf = (feature: string): object => ({
     sourceTag: `feature:${feature}`,
@@ -177,6 +182,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         tree.write('tsconfig.web.json', JSON.stringify({ extends: './tsconfig.base.json' }));
         tree.write('tsconfig.api.json', JSON.stringify({ extends: './tsconfig.base.json' }));
         tree.write('tsconfig.common.json', JSON.stringify({ extends: './tsconfig.base.json' }));
+        tree.write(routesFile, readRepositoryFile(routesFile));
     });
 
     it('creates web and api libraries for side=both with all layers', async () => {
@@ -552,6 +558,114 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         });
     });
 
+    describe('the web page and its lazy route', () => {
+        const pageFile = 'apps/web/src/app/pages/collection-test-feature.page.ts';
+        const routeOfFeature = /path:\s*'test-feature'/g;
+        const lazyImportOfPage = /loadComponent:\s*\(\)\s*=>\s*import\('\.\/pages\/collection-test-feature\.page'\)/g;
+
+        it('creates a standalone OnPush page with no logic, a default export, and a comment about the pages-bind-only rule', async () => {
+            // Given a feature with web presentation
+            // When it is generated
+            await featureGenerator(tree, {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'web',
+                layers: ['application', 'presentation'],
+            });
+
+            // Then the page exists and is a default-exported component with an empty class body
+            expect(tree.exists(pageFile)).toBe(true);
+            const page = tree.read(pageFile, 'utf8');
+            expect(page).toMatch(/export default class CollectionTestFeaturePage\s*\{\s*\}/);
+            expect(page).toContain('@Component(');
+            expect(page).toContain('changeDetection: ChangeDetectionStrategy.OnPush');
+            // And it says where the rule that keeps it empty comes from
+            expect(page).toMatch(/^\/\/ .*pages bind only/m);
+        });
+
+        it('inserts one lazy route to the page and keeps the routes that were there', async () => {
+            // Given the real app.routes.ts, with its home route
+            const routesBefore = tree.read(routesFile, 'utf8');
+            expect(countOccurrences(routesBefore, /path:\s*''/g)).toBe(1);
+
+            // When a feature with web presentation is generated
+            await featureGenerator(tree, {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'web',
+                layers: ['application', 'presentation'],
+            });
+
+            // Then the new route is in once, and the home route is still there
+            const routesAfter = tree.read(routesFile, 'utf8');
+            expect(countOccurrences(routesAfter, routeOfFeature)).toBe(1);
+            expect(countOccurrences(routesAfter, lazyImportOfPage)).toBe(1);
+            expect(countOccurrences(routesAfter, /path:\s*''/g)).toBe(1);
+            expect(routesAfter).toContain("import('./pages/home.page')");
+        });
+
+        it('creates the page and the route for a feature on both sides', async () => {
+            await featureGenerator(tree, {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'both',
+                layers: ['application', 'infrastructure', 'presentation'],
+            });
+
+            expect(tree.exists(pageFile)).toBe(true);
+            expect(countOccurrences(tree.read(routesFile, 'utf8'), routeOfFeature)).toBe(1);
+        });
+
+        it('creates no page and leaves the routes alone for a feature on the api side', async () => {
+            const routesBefore = tree.read(routesFile, 'utf8');
+
+            await featureGenerator(tree, {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'api',
+                layers: ['application', 'infrastructure'],
+            });
+
+            expect(tree.exists(pageFile)).toBe(false);
+            expect(tree.read(routesFile, 'utf8')).toBe(routesBefore);
+        });
+
+        it('does not add the route twice when the generator runs again, because the feature already exists', async () => {
+            // Given a feature that is already generated
+            const options: FeatureGeneratorSchema = {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'web',
+                layers: ['application', 'presentation'],
+            };
+            await featureGenerator(tree, options);
+
+            // When it is generated again, Then the generator rejects it and the route is still in once
+            await expect(featureGenerator(tree, options)).rejects.toThrow('already exists');
+            expect(countOccurrences(tree.read(routesFile, 'utf8'), routeOfFeature)).toBe(1);
+        });
+
+        it('fails loudly when app.routes.ts has no appRoutes array', async () => {
+            // Given a routes file whose routes are not an array literal
+            tree.write(routesFile, "import type { Routes } from '@angular/router';\n\nexport const appRoutes: Routes = buildRoutes();\n");
+
+            // When, Then
+            await expect(
+                featureGenerator(tree, { scope: 'collection', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] }),
+            ).rejects.toThrow('appRoutes');
+        });
+
+        it('fails loudly when there is no app.routes.ts', async () => {
+            // Given a workspace without the web app
+            tree.delete(routesFile);
+
+            // When, Then
+            await expect(
+                featureGenerator(tree, { scope: 'collection', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] }),
+            ).rejects.toThrow(routesFile);
+        });
+    });
+
     it('adds typecheck target to generated projects', async () => {
         const options: FeatureGeneratorSchema = {
             scope: 'collection',
@@ -581,6 +695,7 @@ describe('feature generator in a workspace with the real tsconfig files', { time
         tree.write('tsconfig.base.json', copyOfRoot('tsconfig.base.json'));
         tree.write('tsconfig.web.json', copyOfRoot('tsconfig.web.json'));
         tree.write('tsconfig.api.json', copyOfRoot('tsconfig.api.json'));
+        tree.write(routesFile, copyOfRoot(routesFile));
     });
 
     it('gives a web library the cbv selector prefix', async () => {

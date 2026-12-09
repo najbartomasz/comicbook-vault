@@ -14,6 +14,7 @@ import type { FeatureGeneratorSchema, Layer } from './schema';
 import { addLayerFolder, layersForSide, sidesOf, type SideType, type TsconfigBase } from './layers';
 import { addFeatureConstraint } from './constraints';
 import { validateOptions } from './validation';
+import { addPageAndRoute } from './page';
 
 // The compiler options of the hand-made web library, libs/web/core/ui. Nx writes its own, which
 // are looser and override the web overlay.
@@ -266,6 +267,12 @@ function addContractStub(tree: Tree, scope: string, feature: string): void {
 
 export async function featureGenerator(tree: Tree, options: FeatureGeneratorSchema) {
     validateOptions(tree, options);
+
+    // A web feature has presentation (the validation requires it), so it gets a page. This fails first when the app
+    // has no routes to add to, before the slow library generators run.
+    if (sidesOf(options).includes('web')) {
+        addPageAndRoute(tree, options.scope, options.name);
+    }
 
     for (const side of sidesOf(options)) {
         await createFeatureLibrary(tree, options.scope, options.name, side, layersForSide(side, options));
