@@ -19,12 +19,34 @@ export function layersForSide(side: FeatureSide, options: FeatureGeneratorSchema
     return side === 'api' && options.side === 'both' ? options.layers.filter((layer) => layer !== 'presentation') : options.layers;
 }
 
+// The api and common libraries have a Vitest config with an empty thresholds object; a layer folder adds its
+// own entry. The web libraries run under Angular's builder, which has one threshold for the whole source.
+function addCoverageThreshold(tree: Tree, projectRoot: string, layer: Layer): void {
+    const vitestConfigPath = joinPathFragments(projectRoot, 'vitest.config.mts');
+    const content = tree.read(vitestConfigPath, 'utf8') ?? '';
+    const thresholds = /(thresholds: \{)([^}]*)\}/;
+    if (!thresholds.test(content)) {
+        throw new Error(`${vitestConfigPath} has no thresholds object to add the ${layer} layer to`);
+    }
+    tree.write(
+        vitestConfigPath,
+        content.replace(
+            thresholds,
+            (_match, opening: string, entries: string) => `${opening}${entries}    'src/${layer}/**': layerThreshold,\n}`,
+        ),
+    );
+}
+
 export function addLayerFolder(tree: Tree, projectRoot: string, side: SideType, scope: string, feature: string, layer: Layer): void {
     const layerPath = joinPathFragments(projectRoot, 'src', layer);
     const indexPath = joinPathFragments(layerPath, 'index.ts');
 
     // Create the layer folder with an empty export barrel
     tree.write(indexPath, 'export {};\n');
+
+    if (side !== 'web') {
+        addCoverageThreshold(tree, projectRoot, layer);
+    }
 
     // Add the alias to tsconfig.base.json
     const alias = `@cbv/${side}/${scope}/${feature}/${layer}`;
