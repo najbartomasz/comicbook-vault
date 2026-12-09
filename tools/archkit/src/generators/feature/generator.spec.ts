@@ -642,6 +642,19 @@ describe('feature generator in a workspace with the real tsconfig files', { time
         expect(readJson(tree, 'libs/api/core/test-feature/tsconfig.lib.json')).toEqual(handMadeApi);
     });
 
+    it('keeps src/testing out of the library tsconfig of every generated library, so helpers never reach a build', async () => {
+        await featureGenerator(tree, {
+            scope: 'core',
+            name: 'test-feature',
+            side: 'both',
+            layers: ['application', 'infrastructure', 'presentation'],
+        });
+
+        for (const root of ['libs/web/core/test-feature', 'libs/api/core/test-feature', 'libs/common/core/test-feature']) {
+            expect(readJson(tree, `${root}/tsconfig.lib.json`).exclude).toContain('src/testing/**');
+        }
+    });
+
     it('references the spec tsconfig from the web tsconfig, as the app does, so that lint finds the specs', async () => {
         await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
 
