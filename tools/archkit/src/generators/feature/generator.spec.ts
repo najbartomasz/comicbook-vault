@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 // Tree API and test setup use any types extensively
 import { readFileSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { type Tree, addProjectConfiguration, readProjectConfiguration, readJson } from '@nx/devkit';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import { describe, beforeEach, it, expect } from 'vitest';
@@ -122,6 +124,33 @@ describe('feature generator validation', () => {
         await expect(featureGenerator(tree, options)).rejects.toThrow('must be in kebab-case');
     });
 });
+
+const repositoryFolder = path.resolve(import.meta.dirname, '../../../../..');
+
+// What a generated vitest.config.mts sets up, as Vitest sees it. The config is a real file that is
+// imported, so the test checks what Vitest would read and not how the file is written.
+interface VitestConfigTest {
+    passWithNoTests?: boolean;
+    coverage?: { enabled?: boolean; provider?: string; include?: string[]; exclude?: string[]; thresholds?: Record<string, unknown> };
+}
+
+async function loadVitestConfig(tree: Tree, projectRoot: string): Promise<VitestConfigTest> {
+    // The folder is inside the repository so that the config finds vitest in node_modules
+    const parentFolder = path.join(repositoryFolder, 'tmp');
+    await mkdir(parentFolder, { recursive: true });
+    const folder = await mkdtemp(path.join(parentFolder, 'vitest-config-'));
+    try {
+        const configPath = path.join(folder, 'vitest.config.mts');
+        await writeFile(configPath, tree.read(path.posix.join(projectRoot, 'vitest.config.mts'), 'utf8') ?? '');
+        const { default: exported } = (await import(pathToFileURL(configPath).href)) as { default: unknown };
+        const config = typeof exported === 'function' ? (exported as () => unknown)() : exported;
+        return (config as { test: VitestConfigTest }).test;
+    } finally {
+        await rm(folder, { recursive: true, force: true });
+    }
+}
+
+const fullCoverage = { lines: 100, branches: 100, functions: 100, statements: 100 };
 
 const constraintFile = 'eslint/feature-constraints.json';
 const constraintOf = (feature: string): object => ({
@@ -400,6 +429,73 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         expect.soft(tree.exists('vitest.config.mts')).toBe(false);
     });
 
+    describe('the coverage thresholds', () => {
+        it('requires 100 percent in each layer folder of an api library, with files no test imports counted as uncovered', async () => {
+            // Given a feature on the api side with three layers
+            // When it is generated
+            await featureGenerator(tree, {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'api',
+                layers: ['domain', 'application', 'infrastructure'],
+            });
+
+            // Then its Vitest config counts every source file, leaves out barrels, specs and helpers, and has one threshold per layer
+            const config = await loadVitestConfig(tree, 'libs/api/collection/test-feature');
+            expect(config.coverage).toEqual({
+                provider: 'v8',
+                reportsDirectory: expect.stringContaining('coverage') as unknown,
+                include: ['src/**/*.ts'],
+                exclude: ['src/testing/**', 'src/*/index.ts', '**/*.spec.ts'],
+                thresholds: {
+                    'src/domain/**': fullCoverage,
+                    'src/application/**': fullCoverage,
+                    'src/infrastructure/**': fullCoverage,
+                },
+            });
+            // And a library without code passes, and coverage is switched on by the test target, not the config
+            expect(config.passWithNoTests).toBe(true);
+            expect(config.coverage?.enabled).toBeUndefined();
+        });
+
+        it('gives the common library the infrastructure threshold only, and the api library none for presentation', async () => {
+            await featureGenerator(tree, {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'both',
+                layers: ['domain', 'application', 'infrastructure', 'presentation'],
+            });
+
+            const commonConfig = await loadVitestConfig(tree, 'libs/common/collection/test-feature');
+            expect(Object.keys(commonConfig.coverage?.thresholds ?? {})).toEqual(['src/infrastructure/**']);
+            expect(commonConfig.coverage?.thresholds?.['src/infrastructure/**']).toEqual(fullCoverage);
+            expect(commonConfig.coverage?.include).toEqual(['src/**/*.ts']);
+            expect(commonConfig.passWithNoTests).toBe(true);
+            const apiConfig = await loadVitestConfig(tree, 'libs/api/collection/test-feature');
+            expect(Object.keys(apiConfig.coverage?.thresholds ?? {})).toEqual([
+                'src/domain/**',
+                'src/application/**',
+                'src/infrastructure/**',
+            ]);
+        });
+
+        it('switches coverage on in the test target of the api and common libraries', async () => {
+            await featureGenerator(tree, {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'both',
+                layers: ['application', 'infrastructure', 'presentation'],
+            });
+
+            expect(readProjectConfiguration(tree, 'api-collection-test-feature').targets?.['test']).toEqual({
+                options: { args: '--coverage' },
+            });
+            expect(readProjectConfiguration(tree, 'common-collection-test-feature').targets?.['test']).toEqual({
+                options: { args: '--coverage' },
+            });
+        });
+    });
+
     describe('the feature constraint', () => {
         it('appends one entry for the feature, which may depend on itself and the core and db scopes', async () => {
             // Given the constraint file with the entries of two existing features
@@ -513,7 +609,21 @@ describe('feature generator in a workspace with the real tsconfig files', { time
         });
         expect(project.targets?.['test']).toEqual({
             executor: '@angular/build:unit-test',
-            options: { watch: false, browsers: ['chromiumHeadless'], buildTarget: 'web-core-test-feature:test-build' },
+            options: {
+                watch: false,
+                browsers: ['chromiumHeadless'],
+                buildTarget: 'web-core-test-feature:test-build',
+                // The builder reads these globs from the workspace root. Its thresholds cannot be set per folder,
+                // but every layer has the same 100, so one threshold over the whole source says the same.
+                coverage: true,
+                coverageInclude: ['libs/web/core/test-feature/src/**/*.ts'],
+                coverageExclude: [
+                    'libs/web/core/test-feature/src/testing/**',
+                    'libs/web/core/test-feature/src/*/index.ts',
+                    'libs/web/core/test-feature/src/**/*.spec.ts',
+                ],
+                coverageThresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
+            },
         });
     });
 

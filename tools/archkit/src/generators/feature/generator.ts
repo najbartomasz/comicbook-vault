@@ -62,14 +62,31 @@ function deleteGeneratedScaffold(tree: Tree, projectRoot: string): void {
     }
 }
 
-// The api and common libraries run their tests in Node.js, with explicit imports and spec files only
+// Coverage counts every file of the source, so a file that no test imports counts as uncovered. Barrels have no
+// logic, and specs and test helpers are not the code under test. Every layer folder must be covered in full.
+const COVERAGE_THRESHOLD = 100;
+const COVERAGE_INCLUDE = 'src/**/*.ts';
+const COVERAGE_EXCLUDE = ['src/testing/**', 'src/*/index.ts', 'src/**/*.spec.ts'];
+
+// The api and common libraries run their tests in Node.js, with explicit imports and spec files only. Coverage
+// is switched on by the test target, so a plain vitest run during TDD is not held to the thresholds. Each layer
+// folder gets its threshold from addLayerFolder. A library without code has no tests, and that is fine.
 function alignNodeVitestConfig(tree: Tree, projectRoot: string): void {
     const vitestConfigPath = joinPathFragments(projectRoot, 'vitest.config.mts');
     const content = tree.read(vitestConfigPath, 'utf8') ?? '';
+    const metrics = ['lines', 'branches', 'functions', 'statements'].map((metric) => `${metric}: ${String(COVERAGE_THRESHOLD)}`);
+    const coverageSettings = [
+        "provider: 'v8' as const,",
+        `include: ['${COVERAGE_INCLUDE}'],`,
+        "exclude: ['src/testing/**', 'src/*/index.ts', '**/*.spec.ts'],",
+        'thresholds: {},',
+    ];
     const aligned = content
         .replace("environment: 'jsdom'", "environment: 'node'")
         .replace('globals: true', 'globals: false')
-        .replace(/include: \[[^\]]*\]/, "include: ['src/**/*.spec.ts']");
+        .replace(/include: \[[^\]]*\]/, "include: ['src/**/*.spec.ts'],\n        passWithNoTests: true")
+        .replace("provider: 'v8' as const,", () => coverageSettings.join('\n            '))
+        .replace('export default defineConfig(', () => `const layerThreshold = { ${metrics.join(', ')} };\n\nexport default defineConfig(`);
     tree.write(vitestConfigPath, aligned);
 }
 
@@ -77,7 +94,11 @@ function alignNodeVitestConfig(tree: Tree, projectRoot: string): void {
 // test-only one of its own. Pointing the builder at the app's build would work, but it would leak
 // the app's styles and assets into the tests and tie every library to the app. `test-build` is not
 // a real build and is not meant to be run alone.
+//
+// The builder reads the coverage globs from the workspace root, not from the project. Its thresholds cannot be
+// set per folder, but every layer has the same one, so a single threshold over the whole source says the same.
 function webTestTargets(projectName: string, projectRoot: string): Record<string, TargetConfiguration> {
+    const fromWorkspaceRoot = (glob: string): string => joinPathFragments(projectRoot, glob);
     return {
         'test-build': {
             executor: '@angular/build:application',
@@ -85,10 +106,26 @@ function webTestTargets(projectName: string, projectRoot: string): Record<string
         },
         test: {
             executor: '@angular/build:unit-test',
-            options: { watch: false, browsers: ['chromiumHeadless'], buildTarget: `${projectName}:test-build` },
+            options: {
+                watch: false,
+                browsers: ['chromiumHeadless'],
+                buildTarget: `${projectName}:test-build`,
+                coverage: true,
+                coverageInclude: [fromWorkspaceRoot(COVERAGE_INCLUDE)],
+                coverageExclude: COVERAGE_EXCLUDE.map((glob) => fromWorkspaceRoot(glob)),
+                coverageThresholds: {
+                    statements: COVERAGE_THRESHOLD,
+                    branches: COVERAGE_THRESHOLD,
+                    functions: COVERAGE_THRESHOLD,
+                    lines: COVERAGE_THRESHOLD,
+                },
+            },
         },
     };
 }
+
+// The api and common test targets come from the Vitest plugin; only coverage is switched on, as in apps/api.
+const NODE_TEST_TARGET: TargetConfiguration = { options: { args: '--coverage' } };
 
 function postProcessProject(tree: Tree, projectName: string, side: SideType): void {
     const project = readProjectConfiguration(tree, projectName);
@@ -137,7 +174,7 @@ function postProcessProject(tree: Tree, projectName: string, side: SideType): vo
         targets: {
             ...project.targets,
             typecheck: {},
-            ...(side === 'web' && webTestTargets(projectName, project.root)),
+            ...(side === 'web' ? webTestTargets(projectName, project.root) : { test: NODE_TEST_TARGET }),
         },
     };
     updateProjectConfiguration(tree, projectName, updatedProject);
