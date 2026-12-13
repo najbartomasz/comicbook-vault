@@ -17,3 +17,6 @@ CC0. Start a record with `/write-adr <title>`, and see
 | [0007](0007-composition-root-pattern.md) | Composition Root Pattern | accepted | 2026-12-04 |
 | [0008](0008-browser-testing-for-web-libraries.md) | Browser testing for web libraries | accepted | 2026-12-08 |
 | [0009](0009-four-layer-architecture.md) | Four-layer architecture | accepted | 2026-12-13 |
+| [0010](0010-module-boundaries.md) | Module boundaries | accepted | 2026-12-13 |
+| [0011](0011-naming-and-generators.md) | Naming and generators | accepted | 2026-12-13 |
+| [0012](0012-angular-frontend.md) | Angular frontend | accepted | 2026-12-13 |
