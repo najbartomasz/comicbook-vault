@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 // Tree API and test setup use any types extensively
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -792,6 +792,26 @@ describe('feature generator in a workspace with the real tsconfig files', { time
         tree.write('tsconfig.api.json', copyOfRoot('tsconfig.api.json'));
         tree.write(routesFile, copyOfRoot(routesFile));
         tree.write(appModuleFile, copyOfRoot(appModuleFile));
+    });
+
+    it('makes every library extend an overlay that exists in the repository', async () => {
+        // Given a feature on both sides, which has a web, an api and a common library
+        // When it is generated
+        await featureGenerator(tree, {
+            scope: 'collection',
+            name: 'test-feature',
+            side: 'both',
+            layers: ['application', 'infrastructure', 'presentation'],
+        });
+
+        // Then the overlay that each library extends is a file of the repository, not only of the test workspace
+        const overlayOf = (side: string): string => {
+            const projectRoot = `libs/${side}/collection/test-feature`;
+            return path.posix.join(projectRoot, readJson<{ extends: string }>(tree, `${projectRoot}/tsconfig.json`).extends);
+        };
+        const overlays = ['web', 'api', 'common'].map((side) => overlayOf(side));
+        const missingOverlays = overlays.filter((overlay) => !existsSync(path.resolve(repositoryRoot, overlay)));
+        expect(missingOverlays).toEqual([]);
     });
 
     it('gives a web library the cbv selector prefix', async () => {
