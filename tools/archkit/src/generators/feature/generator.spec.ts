@@ -156,6 +156,8 @@ const fullCoverage = { lines: 100, branches: 100, functions: 100, statements: 10
 const routesFile = 'apps/web/src/app/app.routes.ts';
 const readRepositoryFile = (name: string): string => readFileSync(path.resolve(repositoryFolder, name), 'utf8');
 const appModuleFile = 'apps/api/src/app/app.module.ts';
+// The generated workspace formats what it writes with its own Prettier settings, so files are compared without whitespace
+const withoutWhitespace = (text: string | null): string => (text ?? '').replaceAll(/\s+/g, '');
 const countOccurrences = (text: string | null, pattern: RegExp): number => (text ?? '').split(pattern).length - 1;
 
 const constraintFile = 'eslint/feature-constraints.json';
@@ -164,10 +166,10 @@ const constraintOf = (feature: string): object => ({
     onlyDependOnLibsWithTags: [`feature:${feature}`, 'scope:core', 'scope:db'],
 });
 
-// An AppModule that already imports a module, as it will once the first feature is registered
+// An AppModule that imports another module first, whatever it imports already
 function generatedAppModuleWithImport(tree: Tree): void {
     const withImport = readRepositoryFile(appModuleFile)
-        .replace('imports: []', 'imports: [OtherModule]')
+        .replace(/imports:\s*\[/, 'imports: [OtherModule, ')
         .replace(
             "import { Module } from '@nestjs/common';",
             "import { Module } from '@nestjs/common';\nimport { OtherModule } from './other.module';",
@@ -640,7 +642,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             });
 
             expect(tree.exists(pageFile)).toBe(false);
-            expect(tree.read(routesFile, 'utf8')).toBe(routesBefore);
+            expect(withoutWhitespace(tree.read(routesFile, 'utf8'))).toBe(withoutWhitespace(routesBefore));
         });
 
         it('does not add the route twice when the generator runs again, because the feature already exists', async () => {
@@ -708,17 +710,19 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         });
 
         it('imports the module in AppModule once, with its import statement, and keeps what was there', async () => {
-            // Given the real AppModule, with an empty imports array and its controller and providers
+            // Given the real AppModule, whatever features it registers already, with its controller and providers
             const appModuleBefore = tree.read(appModuleFile, 'utf8');
-            expect(countOccurrences(appModuleBefore, /imports:\s*\[\s*\]/g)).toBe(1);
+            const importsBefore = /imports:\s*\[([^\]]*)\]/.exec(appModuleBefore ?? '')?.[1] ?? '';
 
             // When a feature with api infrastructure is generated
             await featureGenerator(tree, apiOptions);
 
             // Then AppModule imports the feature module, once, from the infrastructure alias
             const appModuleAfter = tree.read(appModuleFile, 'utf8');
-            expect(countOccurrences(appModuleAfter, /imports:\s*\[\s*TestFeatureModule\s*\]/g)).toBe(1);
+            expect(countOccurrences(appModuleAfter, /imports:\s*\[[^\]]*\bTestFeatureModule\b[^\]]*\]/g)).toBe(1);
             expect(appModuleAfter).toContain(`import { TestFeatureModule } from '${aliasOfInfrastructure}';`);
+            // And the modules that were imported before still are, in the same order
+            expect(withoutWhitespace(appModuleAfter)).toContain(withoutWhitespace(importsBefore));
             // And the controller and the providers are still there
             expect(appModuleAfter).toContain('controllers: [HealthController]');
             expect(appModuleAfter).toContain('...databaseProviders');
@@ -732,7 +736,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             await featureGenerator(tree, apiOptions);
 
             // Then both modules are imported
-            expect(tree.read(appModuleFile, 'utf8')).toMatch(/imports:\s*\[\s*OtherModule,\s*TestFeatureModule\s*\]/);
+            expect(tree.read(appModuleFile, 'utf8')).toMatch(/imports:\s*\[[^\]]*OtherModule[^\]]*TestFeatureModule[^\]]*\]/);
         });
 
         it('registers the module of a feature on both sides', async () => {
