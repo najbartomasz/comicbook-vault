@@ -118,7 +118,7 @@ export const createBoundaryConfig = ({ rootPath, featureConstraints: constraints
                         {
                             name: '@angular/router',
                             allowImportNames: ['RouterLink'],
-                            message: 'Presentation may only use RouterLink; pages own navigation (ADR-0006).',
+                            message: 'Presentation may only use RouterLink; pages own navigation.',
                         },
                     ],
                 },
