@@ -1,0 +1,27 @@
+{
+    "$schema": "https://json-schema.org/schema",
+    "$id": "Layer",
+    "title": "Add a layer folder to a feature library",
+    "type": "object",
+    "properties": {
+        "feature": {
+            "type": "string",
+            "description": "The feature as <scope>-<name>, the same as its feature tag without the prefix",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)+$",
+            "x-prompt": "Which feature (<scope>-<name>)?"
+        },
+        "side": {
+            "type": "string",
+            "description": "The side of the library that gets the layer",
+            "enum": ["web", "api"],
+            "x-prompt": "Which side?"
+        },
+        "layer": {
+            "type": "string",
+            "description": "The layer to add. Only optional layers can be missing: domain and infrastructure on web, domain on api.",
+            "enum": ["domain", "application", "infrastructure", "presentation"],
+            "x-prompt": "Which layer?"
+        }
+    },
+    "required": ["feature", "side", "layer"]
+}
