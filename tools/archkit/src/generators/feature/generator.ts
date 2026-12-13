@@ -15,6 +15,7 @@ import { addLayerFolder, layersForSide, sidesOf, type SideType, type TsconfigBas
 import { addFeatureConstraint } from './constraints';
 import { validateOptions } from './validation';
 import { addPageAndRoute } from './page';
+import { addApiModule } from './module';
 
 // The compiler options of the hand-made web library, libs/web/core/ui. Nx writes its own, which
 // are looser and override the web overlay.
@@ -276,6 +277,11 @@ export async function featureGenerator(tree: Tree, options: FeatureGeneratorSche
 
     for (const side of sidesOf(options)) {
         await createFeatureLibrary(tree, options.scope, options.name, side, layersForSide(side, options));
+    }
+
+    // An api feature has infrastructure (the validation requires it), so it gets a Nest module registered in AppModule
+    if (sidesOf(options).includes('api')) {
+        addApiModule(tree, options.scope, options.name);
     }
 
     // A feature on both sides shares its contract through a common library

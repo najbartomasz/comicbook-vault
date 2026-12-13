@@ -155,6 +155,7 @@ const fullCoverage = { lines: 100, branches: 100, functions: 100, statements: 10
 // The web app the generator edits, as copies of the real files
 const routesFile = 'apps/web/src/app/app.routes.ts';
 const readRepositoryFile = (name: string): string => readFileSync(path.resolve(repositoryFolder, name), 'utf8');
+const appModuleFile = 'apps/api/src/app/app.module.ts';
 const countOccurrences = (text: string | null, pattern: RegExp): number => (text ?? '').split(pattern).length - 1;
 
 const constraintFile = 'eslint/feature-constraints.json';
@@ -162,6 +163,17 @@ const constraintOf = (feature: string): object => ({
     sourceTag: `feature:${feature}`,
     onlyDependOnLibsWithTags: [`feature:${feature}`, 'scope:core', 'scope:db'],
 });
+
+// An AppModule that already imports a module, as it will once the first feature is registered
+function generatedAppModuleWithImport(tree: Tree): void {
+    const withImport = readRepositoryFile(appModuleFile)
+        .replace('imports: []', 'imports: [OtherModule]')
+        .replace(
+            "import { Module } from '@nestjs/common';",
+            "import { Module } from '@nestjs/common';\nimport { OtherModule } from './other.module';",
+        );
+    tree.write(appModuleFile, withImport);
+}
 
 // Each test runs Nx's real library generators, which take several seconds
 describe('feature generator library creation', { timeout: 30_000 }, () => {
@@ -183,6 +195,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         tree.write('tsconfig.api.json', JSON.stringify({ extends: './tsconfig.base.json' }));
         tree.write('tsconfig.common.json', JSON.stringify({ extends: './tsconfig.base.json' }));
         tree.write(routesFile, readRepositoryFile(routesFile));
+        tree.write(appModuleFile, readRepositoryFile(appModuleFile));
     });
 
     it('creates web and api libraries for side=both with all layers', async () => {
@@ -666,6 +679,88 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         });
     });
 
+    describe('the api module and its registration in AppModule', () => {
+        const moduleFolder = 'libs/api/collection/test-feature/src/infrastructure';
+        const moduleFile = `${moduleFolder}/test-feature.module.ts`;
+        const aliasOfInfrastructure = '@cbv/api/collection/test-feature/infrastructure';
+        const apiOptions: FeatureGeneratorSchema = {
+            scope: 'collection',
+            name: 'test-feature',
+            side: 'api',
+            layers: ['application', 'infrastructure'],
+        };
+
+        it('creates an empty Nest module, exports it from the infrastructure barrel, and a spec that compiles it', async () => {
+            // Given a feature with api infrastructure
+            // When it is generated
+            await featureGenerator(tree, apiOptions);
+
+            // Then the module exists and is an empty @Module({}) class named after the feature
+            expect(tree.exists(moduleFile)).toBe(true);
+            expect(tree.read(moduleFile, 'utf8')).toMatch(/@Module\(\{\}\)\s*export class TestFeatureModule\s*\{\s*\}/);
+            // And the barrel exports it
+            expect(tree.read(`${moduleFolder}/index.ts`, 'utf8')).toContain("export * from './test-feature.module'");
+            // And a spec next to it compiles a testing module that imports the class
+            expect(tree.exists(`${moduleFolder}/test-feature.module.spec.ts`)).toBe(true);
+            const spec = tree.read(`${moduleFolder}/test-feature.module.spec.ts`, 'utf8');
+            expect(spec).toContain('Test.createTestingModule');
+            expect(spec).toContain('TestFeatureModule');
+        });
+
+        it('imports the module in AppModule once, with its import statement, and keeps what was there', async () => {
+            // Given the real AppModule, with an empty imports array and its controller and providers
+            const appModuleBefore = tree.read(appModuleFile, 'utf8');
+            expect(countOccurrences(appModuleBefore, /imports:\s*\[\s*\]/g)).toBe(1);
+
+            // When a feature with api infrastructure is generated
+            await featureGenerator(tree, apiOptions);
+
+            // Then AppModule imports the feature module, once, from the infrastructure alias
+            const appModuleAfter = tree.read(appModuleFile, 'utf8');
+            expect(countOccurrences(appModuleAfter, /imports:\s*\[\s*TestFeatureModule\s*\]/g)).toBe(1);
+            expect(appModuleAfter).toContain(`import { TestFeatureModule } from '${aliasOfInfrastructure}';`);
+            // And the controller and the providers are still there
+            expect(appModuleAfter).toContain('controllers: [HealthController]');
+            expect(appModuleAfter).toContain('...databaseProviders');
+        });
+
+        it('appends to the imports that are already there', async () => {
+            // Given an AppModule that already imports a module
+            generatedAppModuleWithImport(tree);
+
+            // When a feature with api infrastructure is generated
+            await featureGenerator(tree, apiOptions);
+
+            // Then both modules are imported
+            expect(tree.read(appModuleFile, 'utf8')).toMatch(/imports:\s*\[\s*OtherModule,\s*TestFeatureModule\s*\]/);
+        });
+
+        it('registers the module of a feature on both sides', async () => {
+            await featureGenerator(tree, {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'both',
+                layers: ['application', 'infrastructure', 'presentation'],
+            });
+
+            expect(tree.exists(moduleFile)).toBe(true);
+            expect(countOccurrences(tree.read(appModuleFile, 'utf8'), /TestFeatureModule\s*\]/g)).toBe(1);
+        });
+
+        it('creates no module and leaves AppModule alone for a feature on the web side', async () => {
+            await featureGenerator(tree, {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'web',
+                layers: ['application', 'presentation'],
+            });
+
+            // The file is formatted on the way out, so it is checked for the module, not byte for byte
+            expect(tree.exists(moduleFile)).toBe(false);
+            expect(tree.read(appModuleFile, 'utf8')).not.toContain('TestFeatureModule');
+        });
+    });
+
     it('adds typecheck target to generated projects', async () => {
         const options: FeatureGeneratorSchema = {
             scope: 'collection',
@@ -696,6 +791,7 @@ describe('feature generator in a workspace with the real tsconfig files', { time
         tree.write('tsconfig.web.json', copyOfRoot('tsconfig.web.json'));
         tree.write('tsconfig.api.json', copyOfRoot('tsconfig.api.json'));
         tree.write(routesFile, copyOfRoot(routesFile));
+        tree.write(appModuleFile, copyOfRoot(appModuleFile));
     });
 
     it('gives a web library the cbv selector prefix', async () => {
