@@ -830,32 +830,20 @@ describe('feature generator in a workspace with the real tsconfig files', { time
         expect(webTsconfig.angularCompilerOptions).toEqual(handMade.angularCompilerOptions);
     });
 
-    it('gives a web library a test target that runs in the browser through its own test build', async () => {
+    // Angular's unit-test builder fails on a project with no specs, and a fresh library has none, so it has no test
+    // targets until its first spec, as libs/web/core/ui. Whoever adds that spec adds the targets with the thresholds.
+    it('gives a web library no test or test-build target, but keeps its typecheck and spec tsconfig', async () => {
+        // Given a web feature, whose library has only barrels
+        // When it is generated
         await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
 
+        // Then it has no target that would fail with "No tests found"
         const project = readProjectConfiguration(tree, 'web-core-test-feature');
-        expect(project.targets?.['test-build']).toEqual({
-            executor: '@angular/build:application',
-            options: { tsConfig: 'libs/web/core/test-feature/tsconfig.spec.json' },
-        });
-        expect(project.targets?.['test']).toEqual({
-            executor: '@angular/build:unit-test',
-            options: {
-                watch: false,
-                browsers: ['chromiumHeadless'],
-                buildTarget: 'web-core-test-feature:test-build',
-                // The builder reads these globs from the workspace root. Its thresholds cannot be set per folder,
-                // but every layer has the same 100, so one threshold over the whole source says the same.
-                coverage: true,
-                coverageInclude: ['libs/web/core/test-feature/src/**/*.ts'],
-                coverageExclude: [
-                    'libs/web/core/test-feature/src/testing/**',
-                    'libs/web/core/test-feature/src/*/index.ts',
-                    'libs/web/core/test-feature/src/**/*.spec.ts',
-                ],
-                coverageThresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
-            },
-        });
+        expect(project.targets?.['test']).toBeUndefined();
+        expect(project.targets?.['test-build']).toBeUndefined();
+        // And it keeps the typecheck target, and the spec tsconfig that the lint and the first spec need
+        expect(project.targets?.['typecheck']).toBeDefined();
+        expect(tree.exists('libs/web/core/test-feature/tsconfig.spec.json')).toBe(true);
     });
 
     it('gives each library the tsconfig.lib.json of the hand-made libraries, which typechecks', async () => {

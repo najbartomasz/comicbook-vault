@@ -68,7 +68,6 @@ function deleteGeneratedScaffold(tree: Tree, projectRoot: string): void {
 // logic, and specs and test helpers are not the code under test. Every layer folder must be covered in full.
 const COVERAGE_THRESHOLD = 100;
 const COVERAGE_INCLUDE = 'src/**/*.ts';
-const COVERAGE_EXCLUDE = ['src/testing/**', 'src/*/index.ts', 'src/**/*.spec.ts'];
 
 // The api and common libraries run their tests in Node.js, with explicit imports and spec files only. Coverage
 // is switched on by the test target, so a plain vitest run during TDD is not held to the thresholds. Each layer
@@ -92,39 +91,9 @@ function alignNodeVitestConfig(tree: Tree, projectRoot: string): void {
     tree.write(vitestConfigPath, aligned);
 }
 
-// Angular's unit-test builder needs a build target, and a library has none. The library gets a
-// test-only one of its own. Pointing the builder at the app's build would work, but it would leak
-// the app's styles and assets into the tests and tie every library to the app. `test-build` is not
-// a real build and is not meant to be run alone.
-//
-// The builder reads the coverage globs from the workspace root, not from the project. Its thresholds cannot be
-// set per folder, but every layer has the same one, so a single threshold over the whole source says the same.
-function webTestTargets(projectName: string, projectRoot: string): Record<string, TargetConfiguration> {
-    const fromWorkspaceRoot = (glob: string): string => joinPathFragments(projectRoot, glob);
-    return {
-        'test-build': {
-            executor: '@angular/build:application',
-            options: { tsConfig: joinPathFragments(projectRoot, 'tsconfig.spec.json') },
-        },
-        test: {
-            executor: '@angular/build:unit-test',
-            options: {
-                watch: false,
-                browsers: ['chromiumHeadless'],
-                buildTarget: `${projectName}:test-build`,
-                coverage: true,
-                coverageInclude: [fromWorkspaceRoot(COVERAGE_INCLUDE)],
-                coverageExclude: COVERAGE_EXCLUDE.map((glob) => fromWorkspaceRoot(glob)),
-                coverageThresholds: {
-                    statements: COVERAGE_THRESHOLD,
-                    branches: COVERAGE_THRESHOLD,
-                    functions: COVERAGE_THRESHOLD,
-                    lines: COVERAGE_THRESHOLD,
-                },
-            },
-        },
-    };
-}
+// A web library gets no test or test-build target: Angular's unit-test builder fails with "No tests found" on a
+// project with no specs, and a fresh library has none. The first spec adds both by hand, as in apps/web, with the
+// same 100 percent threshold over the whole source (the builder cannot set one per folder).
 
 // The api and common test targets come from the Vitest plugin; only coverage is switched on, as in apps/api.
 const NODE_TEST_TARGET: TargetConfiguration = { options: { args: '--coverage' } };
@@ -180,7 +149,7 @@ function postProcessProject(tree: Tree, projectName: string, side: SideType): vo
         targets: {
             ...project.targets,
             typecheck: {},
-            ...(side === 'web' ? webTestTargets(projectName, project.root) : { test: NODE_TEST_TARGET }),
+            ...(side !== 'web' && { test: NODE_TEST_TARGET }),
         },
     };
     updateProjectConfiguration(tree, projectName, updatedProject);
