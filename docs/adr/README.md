@@ -20,3 +20,6 @@ CC0. Start a record with `/write-adr <title>`, and see
 | [0010](0010-module-boundaries.md) | Module boundaries | accepted | 2026-12-13 |
 | [0011](0011-naming-and-generators.md) | Naming and generators | accepted | 2026-12-13 |
 | [0012](0012-angular-frontend.md) | Angular frontend | accepted | 2026-12-13 |
+| [0013](0013-nestjs-on-express.md) | NestJS on Express | accepted | 2026-12-13 |
+| [0014](0014-api-contract.md) | API contract | accepted | 2026-12-13 |
+| [0015](0015-sqlite-with-drizzle.md) | SQLite with Drizzle | accepted | 2026-12-13 |
