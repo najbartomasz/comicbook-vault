@@ -1,5 +1,5 @@
 import { applyChangesToString, ChangeType, joinPathFragments, type StringChange, type Tree } from '@nx/devkit';
-import ts from 'typescript';
+import * as ts from 'typescript';
 
 export const ROUTES_FILE = 'apps/web/src/app/app.routes.ts';
 const PAGES_FOLDER = 'apps/web/src/app/pages';

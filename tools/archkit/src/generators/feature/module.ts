@@ -1,5 +1,5 @@
 import { applyChangesToString, ChangeType, joinPathFragments, type StringChange, type Tree } from '@nx/devkit';
-import ts from 'typescript';
+import * as ts from 'typescript';
 
 export const APP_MODULE_FILE = 'apps/api/src/app/app.module.ts';
 const APP_MODULE_CLASS = 'AppModule';
