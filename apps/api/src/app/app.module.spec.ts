@@ -68,6 +68,41 @@ describe('AppModule', () => {
         expect((response.body as { info: { version: string } }).info.version).toBe('1');
     });
 
+    it('names the api in the OpenAPI document', async () => {
+        // When
+        const response = await request(runningApp().getHttpServer() as Server).get('/api/docs-json');
+
+        // Then
+        expect((response.body as { info: { title: string } }).info.title).toBe('comicbook-vault');
+    });
+
+    it('describes the health response as an object whose status is always ok', async () => {
+        // When
+        const response = await request(runningApp().getHttpServer() as Server).get('/api/docs-json');
+
+        // Then
+        const schemas = (response.body as { components: { schemas: Record<string, unknown> } }).components.schemas;
+        expect(schemas['HealthResponseDto']).toEqual({
+            type: 'object',
+            properties: { status: { type: 'string', enum: ['ok'] } },
+            required: ['status'],
+        });
+    });
+
+    it('listens for the termination signal, so that a stopped process closes the database', async () => {
+        // Given the number of listeners before another application is configured
+        const listenersBefore = process.listenerCount('SIGTERM');
+        const testingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
+        const otherApp = testingModule.createNestApplication();
+
+        // When it is configured
+        configureApp(otherApp);
+
+        // Then it has registered one more listener
+        expect(process.listenerCount('SIGTERM')).toBe(listenersBefore + 1);
+        await otherApp.close();
+    });
+
     it('creates the database file and its folder', () => {
         // When
         runningApp().get<Database>(DATABASE);
