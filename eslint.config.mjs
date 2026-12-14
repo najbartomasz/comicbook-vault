@@ -2,6 +2,7 @@ import nx from '@nx/eslint-plugin';
 import vitest from '@vitest/eslint-plugin';
 import angular from 'angular-eslint';
 import eslintConfigPrettier from 'eslint-config-prettier/flat';
+import playwright from 'eslint-plugin-playwright';
 import sonarjs from 'eslint-plugin-sonarjs';
 import unicorn from 'eslint-plugin-unicorn';
 import tseslint from 'typescript-eslint';
@@ -61,6 +62,10 @@ export default [
             'vitest/no-disabled-tests': 'error',
             'vitest/valid-expect': 'error',
         },
+    },
+    {
+        ...playwright.configs['flat/recommended'],
+        files: ['apps/web-e2e/**/*.ts'],
     },
     ...[...angular.configs.templateRecommended, ...angular.configs.templateAccessibility].map((config) => ({
         ...config,
