@@ -1,7 +1,9 @@
 {
     "name": "@cbv/source",
     "version": "0.0.0",
-    "scripts": {},
+    "scripts": {
+        "mutate": "stryker run"
+    },
     "private": true,
     "dependencies": {
         "@angular/cdk": "22.2.6",
@@ -50,6 +52,8 @@
         "@nx/workspace": "24.0.6",
         "@playwright/test": "1.65.1",
         "@schematics/angular": "22.2.7",
+        "@stryker-mutator/core": "10.1.1",
+        "@stryker-mutator/vitest-runner": "10.1.1",
         "@types/better-sqlite3": "9.6.0",
         "@types/node": "24.19.2",
         "@types/supertest": "7.2.1",

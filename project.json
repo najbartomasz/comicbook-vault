@@ -8,7 +8,7 @@
             "cache": true,
             "inputs": ["default", "{workspaceRoot}/eslint.config.mjs", "{workspaceRoot}/eslint/**/*"],
             "options": {
-                "command": "eslint eslint.config.mjs eslint \"tools/*.mjs\""
+                "command": "eslint eslint.config.mjs eslint \"tools/*.mjs\" stryker.config.mjs vitest.mutation.config.mjs"
             }
         },
         "test": {
