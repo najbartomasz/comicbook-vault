@@ -23,3 +23,7 @@ CC0. Start a record with `/write-adr <title>`, and see
 | [0013](0013-nestjs-on-express.md) | NestJS on Express | accepted | 2026-12-13 |
 | [0014](0014-api-contract.md) | API contract | accepted | 2026-12-13 |
 | [0015](0015-sqlite-with-drizzle.md) | SQLite with Drizzle | accepted | 2026-12-13 |
+| [0016](0016-coverage-thresholds.md) | Coverage thresholds | accepted | 2026-12-14 |
+| [0017](0017-mutation-testing.md) | Mutation testing | accepted | 2026-12-14 |
+| [0018](0018-tdd-with-a-human-approval-gate.md) | TDD with a human approval gate | accepted | 2026-12-14 |
+| [0019](0019-end-to-end-tests-on-a-temporary-database.md) | End-to-end tests on a temporary database | accepted | 2026-12-14 |
