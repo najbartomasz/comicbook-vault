@@ -8,7 +8,10 @@
     "targets": {
         "typecheck": {},
         "test": {
-            "inputs": ["default", "^production", "{workspaceRoot}/eslint/**/*"]
+            "inputs": ["default", "^production", "{workspaceRoot}/eslint/**/*"],
+            "options": {
+                "args": "--coverage"
+            }
         }
     }
 }
