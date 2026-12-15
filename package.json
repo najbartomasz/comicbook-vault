@@ -2,7 +2,8 @@
     "name": "@cbv/source",
     "version": "0.0.0",
     "scripts": {
-        "mutate": "stryker run"
+        "mutate": "stryker run",
+        "prepare": "husky"
     },
     "private": true,
     "dependencies": {
@@ -72,6 +73,8 @@
         "eslint-plugin-playwright": "2.12.2",
         "eslint-plugin-sonarjs": "4.2.2",
         "eslint-plugin-unicorn": "80.0.0",
+        "husky": "^9.1.7",
+        "lint-staged": "^17.6.3",
         "markdownlint-cli2": "0.24.1",
         "nx": "24.0.6",
         "prettier": "3.10.1",
