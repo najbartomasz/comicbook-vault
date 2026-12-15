@@ -16,4 +16,8 @@ Status: bootstrapping, see [docs/bootstrap-plan.md](docs/bootstrap-plan.md).
 - VS Code extensions: Angular Language Service, ESLint, Prettier, Vitest,
   Playwright Test and Nx Console.
 - The GitHub CLI (`gh`), logged in with the `repo` and `workflow` scopes.
-- gitleaks, which is needed from phase 6 of the plan.
+- gitleaks, which the pre-commit hook runs to block secrets. It is a system
+  tool, not an npm package. Install it from its
+  [releases page](https://github.com/gitleaks/gitleaks/releases) or with
+  your package manager, then check that `gitleaks git --help` works. A
+  release without the `git` command is too old for the hook.
