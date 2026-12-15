@@ -4812,7 +4812,7 @@ gh api "repos/$REPO/rulesets/$ID" -q '.rules[]
 | 3 Strict/lint/format | C11–C15 | ☑ |
 | 4 Apps, libs, generators, boundaries | C16–C43, X4 | ☑ |
 | 5 Test infra | C44–C49 | ☑ |
-| 6 Commit tooling | C50–C54 | ☐ |
+| 6 Commit tooling | C50–C54 | ☑ |
 | 7 CI + GitHub | C55–C59, P7a–c | ☐ |
 | 8 Deps + security | C60–C63, P8 | ☐ |
 | 9 OpenSpec + AI | C64–C70, P9 | ☐ |
