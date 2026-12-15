@@ -31,5 +31,5 @@ Follow `docs/adr/0002-commit-message-convention.md`:
   characters.
 - The body is required. It says what changed and why, and it is wrapped at
   72 columns.
-- Allowed scopes: `repo`, `adr`, `web`, `api`, `web-e2e`, `core-ui`,
-  `db-schema`, `archkit`, `ci`, `release`, `deps`, `openspec`.
+- The scope is one of the computed list in `commitlint.config.ts`: the fixed
+  scopes plus a `<scope>-<feature>` for every library under `libs/`.
