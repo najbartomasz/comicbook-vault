@@ -1,4 +1,6 @@
 import { RuleConfigSeverity, type UserConfig } from '@commitlint/types';
+// commitlint loads this file through jiti, which does not resolve tsconfig paths, so the import must be relative
+// eslint-disable-next-line @nx/enforce-module-boundaries
 import { computeCommitScopes } from './tools/archkit/src/lib/commit-scopes';
 
 export default {
