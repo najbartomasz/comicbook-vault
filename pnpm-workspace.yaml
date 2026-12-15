@@ -1,4 +1,5 @@
 autoInstallPeers: true
+savePrefix: ''
 allowBuilds:
     nx: true
     '@scarf/scarf': false

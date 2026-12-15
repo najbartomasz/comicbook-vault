@@ -88,13 +88,13 @@ importers:
         specifier: 22.2.6
         version: 22.2.6
       '@commitlint/cli':
-        specifier: ^21.3.0
+        specifier: 21.3.0
         version: 21.3.0(conventional-commits-parser@7.1.4)(typescript@6.0.3)
       '@commitlint/config-conventional':
-        specifier: ^21.3.0
+        specifier: 21.3.0
         version: 21.3.0
       '@commitlint/types':
-        specifier: ^21.3.0
+        specifier: 21.3.0
         version: 21.3.0
       '@eslint/js':
         specifier: 10.0.1
@@ -202,10 +202,10 @@ importers:
         specifier: 80.0.0
         version: 80.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(typescript@6.0.3)
       husky:
-        specifier: ^9.1.7
+        specifier: 9.1.7
         version: 9.1.7
       lint-staged:
-        specifier: ^17.6.3
+        specifier: 17.6.3
         version: 17.6.3
       markdownlint-cli2:
         specifier: 0.24.1
