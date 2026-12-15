@@ -1,0 +1,30 @@
+import { RuleConfigSeverity, type UserConfig } from '@commitlint/types';
+import { computeCommitScopes } from './tools/archkit/src/lib/commit-scopes';
+
+export default {
+    extends: ['@commitlint/config-conventional'],
+    plugins: [
+        {
+            rules: {
+                // ADR-0002: "!" needs a "BREAKING CHANGE:" footer
+                'breaking-change-footer': ({ header, footer }) => [
+                    !/^\w*(?:\([^)]*\))?!: /.test(header ?? '') || /^BREAKING[ -]CHANGE: \S/m.test(footer ?? ''),
+                    '"!" requires a "BREAKING CHANGE: ..." footer',
+                ],
+            },
+        },
+    ],
+    rules: {
+        'breaking-change-footer': [RuleConfigSeverity.Error, 'always'],
+        'scope-empty': [RuleConfigSeverity.Error, 'never'],
+        'scope-enum': [RuleConfigSeverity.Error, 'always', computeCommitScopes(import.meta.dirname)],
+        // ADR-0002: description <= 50, required body wrapped at 72
+        'subject-max-length': [RuleConfigSeverity.Error, 'always', 50],
+        'body-empty': [RuleConfigSeverity.Error, 'never'],
+        'body-leading-blank': [RuleConfigSeverity.Error, 'always'],
+        'body-max-line-length': [RuleConfigSeverity.Error, 'always', 72],
+        'footer-leading-blank': [RuleConfigSeverity.Error, 'always'],
+        // trailers may hold long URLs
+        'footer-max-line-length': [RuleConfigSeverity.Disabled],
+    },
+} satisfies UserConfig;
