@@ -27,3 +27,4 @@ CC0. Start a record with `/write-adr <title>`, and see
 | [0017](0017-mutation-testing.md) | Mutation testing | accepted | 2026-12-14 |
 | [0018](0018-tdd-with-a-human-approval-gate.md) | TDD with a human approval gate | accepted | 2026-12-14 |
 | [0019](0019-end-to-end-tests-on-a-temporary-database.md) | End-to-end tests on a temporary database | accepted | 2026-12-14 |
+| [0020](0020-commit-tooling-and-hooks.md) | Commit tooling and hooks | accepted | 2026-12-15 |
