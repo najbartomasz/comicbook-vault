@@ -7,6 +7,9 @@ export default defineConfig({
         environment: 'node',
         include: ['src/**/*.spec.ts'],
         globals: false,
+        // The generator specs build real Nx workspaces, which is slow on a shared CI runner; a describe timeout does not cover hooks
+        testTimeout: 30_000,
+        hookTimeout: 30_000,
         // Coverage is switched on by the nx test target (--coverage), so a plain vitest run during TDD is not held to the thresholds
         coverage: {
             provider: 'v8',
