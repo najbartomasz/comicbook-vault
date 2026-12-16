@@ -77,5 +77,31 @@
             }
         }
     ],
+    "release": {
+        "projects": ["api", "web"],
+        "projectsRelationship": "fixed",
+        "releaseTag": {
+            "pattern": "v{version}"
+        },
+        "version": {
+            "conventionalCommits": true,
+            "fallbackCurrentVersionResolver": "disk"
+        },
+        "conventionalCommits": {
+            "useCommitScope": false
+        },
+        "changelog": {
+            "automaticFromRef": true,
+            "workspaceChangelog": {
+                "file": "CHANGELOG.md",
+                "createRelease": "github"
+            },
+            "projectChangelogs": false
+        },
+        "git": {
+            "commitMessage": "chore(release): v{version}",
+            "commitArgs": ["-m", "Bump the workspace version and update CHANGELOG.md."]
+        }
+    },
     "analytics": false
 }
