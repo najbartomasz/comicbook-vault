@@ -35,6 +35,9 @@
         "test": {
             "cache": true,
             "inputs": ["default", "^production"]
+        },
+        "e2e": {
+            "inputs": ["...", { "env": "E2E_ALL_BROWSERS" }]
         }
     },
     "plugins": [

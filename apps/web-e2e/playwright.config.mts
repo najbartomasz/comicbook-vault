@@ -43,5 +43,14 @@ export default defineConfig({
             timeout: 120_000,
         },
     ],
-    projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+    projects: [
+        { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+        // The nightly run sets this; it is an input of the e2e target, so such a run is never answered from the cache.
+        ...(process.env['E2E_ALL_BROWSERS']
+            ? [
+                  { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+                  { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+              ]
+            : []),
+    ],
 });
