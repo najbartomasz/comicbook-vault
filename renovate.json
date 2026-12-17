@@ -1,0 +1,35 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": ["config:best-practices", ":semanticCommits", ":semanticCommitScope(deps)", ":dependencyDashboard"],
+    "packageRules": [
+        {
+            "matchDepTypes": ["devDependencies"],
+            "matchUpdateTypes": ["patch"],
+            "automerge": true
+        },
+        {
+            "groupName": "nx",
+            "matchPackageNames": ["nx", "@nx/**"],
+            "addLabels": ["needs-nx-migrate"],
+            "automerge": false
+        },
+        {
+            "groupName": "angular",
+            "matchPackageNames": ["@angular/**", "@angular-devkit/**", "@schematics/angular", "angular-eslint", "@angular-eslint/**"]
+        },
+        {
+            "groupName": "nestjs",
+            "matchPackageNames": ["@nestjs/**"]
+        },
+        {
+            "groupName": "node and native modules",
+            "matchPackageNames": ["node", "better-sqlite3", "@types/node"]
+        },
+        {
+            "description": "pnpm 12 cannot run on the company registry yet.",
+            "matchPackageNames": ["pnpm"],
+            "matchDepTypes": ["packageManager"],
+            "allowedVersions": "<12.0.0"
+        }
+    ]
+}
