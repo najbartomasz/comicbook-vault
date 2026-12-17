@@ -4,7 +4,7 @@
 // Run them alone with: pnpm nx test archkit -- -t canary
 
 import { describe, expect, it } from 'vitest';
-import { runCanary } from './run-canary';
+import { type CanaryMessage, runCanaries } from './run-canary';
 
 interface CanaryCase {
     readonly name: string;
@@ -21,7 +21,7 @@ interface LegalCanaryCase {
     readonly importText: string;
 }
 
-// Starting a copy of the workspace, building its project graph and running ESLint takes a while.
+// Starting a copy of the workspace, building its project graph and running ESLint once for every case takes a while.
 const canaryTimeoutInMilliseconds = 60_000;
 
 const nxBoundaryRule = '@nx/enforce-module-boundaries';
@@ -353,12 +353,21 @@ function reportedBy({ expectRule, expectMessageIncludes }: CanaryCase): unknown 
     return expect.objectContaining({ ruleId: expectRule, message: expect.stringContaining(expectMessageIncludes) as unknown });
 }
 
-// Every case works in its own copy of the workspace, so they can run side by side.
-describe.concurrent('canary', { timeout: canaryTimeoutInMilliseconds }, () => {
+// All cases are linted together in one copy of the workspace, each in its own file, so the slow start happens once.
+const allCases = [...harnessControlCases, ...sideCases, ...featureCases, ...layerCases, ...purityCases, ...legalCases];
+// Started when the file loads; every test waits for the same run.
+const messagesByCase = runCanaries(allCases);
+
+const messagesOf = async (canaryCase: CanaryCase | LegalCanaryCase): Promise<readonly CanaryMessage[]> => {
+    const messagesOfEveryCase = await messagesByCase;
+    return messagesOfEveryCase.get(canaryCase) ?? [];
+};
+
+describe('canary', { timeout: canaryTimeoutInMilliseconds }, () => {
     it.each(harnessControlCases)('control: $name', async (harnessControlCase) => {
-        // Given an import the boundary rule reports whatever the constraints are
-        // When the shared boundary rules lint it
-        const messages = await runCanary(harnessControlCase);
+        // Given an import the boundary rule reports whatever the constraints are, linted with the shared boundary rules
+        // When the messages for it are read
+        const messages = await messagesOf(harnessControlCase);
 
         // Then the expected rule reports it
         expect(messages).toContainEqual(reportedBy(harnessControlCase));
@@ -366,8 +375,8 @@ describe.concurrent('canary', { timeout: canaryTimeoutInMilliseconds }, () => {
 
     it.each(sideCases)('side: $name', async (sideCase) => {
         // Given an import across sides written into the fixture workspace
-        // When the shared boundary rules lint it
-        const messages = await runCanary(sideCase);
+        // When the messages for it are read
+        const messages = await messagesOf(sideCase);
 
         // Then the expected rule reports it
         expect(messages).toContainEqual(reportedBy(sideCase));
@@ -375,8 +384,8 @@ describe.concurrent('canary', { timeout: canaryTimeoutInMilliseconds }, () => {
 
     it.each(featureCases)('feature: $name', async (featureCase) => {
         // Given an import from one feature into another, written into the fixture workspace
-        // When the shared boundary rules lint it
-        const messages = await runCanary(featureCase);
+        // When the messages for it are read
+        const messages = await messagesOf(featureCase);
 
         // Then the expected rule reports it
         expect(messages).toContainEqual(reportedBy(featureCase));
@@ -384,8 +393,8 @@ describe.concurrent('canary', { timeout: canaryTimeoutInMilliseconds }, () => {
 
     it.each(layerCases)('layer: $name', async (layerCase) => {
         // Given an import between layers, or a file outside them, written into the fixture workspace
-        // When the shared boundary rules lint it
-        const messages = await runCanary(layerCase);
+        // When the messages for it are read
+        const messages = await messagesOf(layerCase);
 
         // Then the expected rule reports it
         expect(messages).toContainEqual(reportedBy(layerCase));
@@ -393,8 +402,8 @@ describe.concurrent('canary', { timeout: canaryTimeoutInMilliseconds }, () => {
 
     it.each(purityCases)('purity: $name', async (purityCase) => {
         // Given an import of a package a pure layer may not use, written into the fixture workspace
-        // When the shared boundary rules lint it
-        const messages = await runCanary(purityCase);
+        // When the messages for it are read
+        const messages = await messagesOf(purityCase);
 
         // Then the expected rule reports it
         expect(messages).toContainEqual(reportedBy(purityCase));
@@ -402,8 +411,8 @@ describe.concurrent('canary', { timeout: canaryTimeoutInMilliseconds }, () => {
 
     it.each(legalCases)('legal: $name', async (legalCase) => {
         // Given an import the architecture allows
-        // When the shared boundary rules lint it
-        const messages = await runCanary(legalCase);
+        // When the messages for it are read
+        const messages = await messagesOf(legalCase);
 
         // Then no boundary rule reports it
         expect(

@@ -23,6 +23,7 @@ export interface CanaryMessage {
 }
 
 interface EslintFileReport {
+    readonly filePath: string;
     readonly messages: readonly CanaryMessage[];
 }
 
@@ -67,8 +68,11 @@ export function buildEslintConfigText(boundariesModuleUrl: string): string {
     ].join('\n');
 }
 
-// The messages of the one file ESLint linted, or a harness error when its output cannot be trusted.
-export function parseEslintOutput({ stdout, stderr, exitCode }: ProcessResult): readonly CanaryMessage[] {
+// The messages of every file ESLint linted, by path in the workspace, or a harness error when its output cannot be trusted.
+export function parseEslintOutput(
+    { stdout, stderr, exitCode }: ProcessResult,
+    workspace: string,
+): ReadonlyMap<string, readonly CanaryMessage[]> {
     if (stdout.includes(skippedRuleWarning)) {
         throw new CanaryHarnessError(`The boundary rule was skipped because the project graph is missing:\n${stdout}`);
     }
@@ -76,11 +80,34 @@ export function parseEslintOutput({ stdout, stderr, exitCode }: ProcessResult): 
         throw new CanaryHarnessError(`ESLint failed with exit code ${String(exitCode)}:\n${stderr}`);
     }
     const reports = JSON.parse(stdout) as readonly EslintFileReport[];
-    const [onlyReport, ...otherReports] = reports;
-    if (onlyReport === undefined || otherReports.length > 0) {
-        throw new CanaryHarnessError(`Expected ESLint to lint exactly one file but it reported on ${String(reports.length)}`);
-    }
-    return onlyReport.messages;
+    return new Map(reports.map(({ filePath, messages }) => [toWorkspacePath(path.relative(workspace, filePath)), messages]));
+}
+
+const toWorkspacePath = (relativePath: string): string => relativePath.split(path.sep).join('/');
+
+interface PlacedCanary<Request extends CanaryRequest> {
+    readonly request: Request;
+    readonly file: string;
+}
+
+// The file each request is written to. The first request on a file keeps its path, because some rules depend on
+// the exact name; a later one gets its index before the extension, in the same folder, so the paths never collide.
+function placeCanaries<Request extends CanaryRequest>(requests: readonly Request[]): readonly PlacedCanary<Request>[] {
+    const usedPaths = new Set<string>();
+    return requests.map((request, index) => {
+        const file = usedPaths.has(request.from)
+            ? request.from.replace(
+                  /^(.*?\/[^/.]+)(\..*)$/,
+                  (_match, beforeExtension: string, extension: string) => `${beforeExtension}-${String(index)}${extension}`,
+              )
+            : request.from;
+        usedPaths.add(file);
+        return { request, file };
+    });
+}
+
+export function assignCanaryFiles(requests: readonly Pick<CanaryRequest, 'from'>[]): readonly string[] {
+    return placeCanaries(requests.map(({ from }) => ({ from, importText: '' }))).map(({ file }) => file);
 }
 
 // The environment of a child process: ours without the Nx variables of the task that runs us, and no daemon.
@@ -111,24 +138,43 @@ function runNodeScript(scriptPath: string, scriptArguments: readonly string[], w
     });
 }
 
-async function prepareWorkspace(workspace: string, { from, importText }: CanaryRequest): Promise<void> {
+async function prepareWorkspace(workspace: string): Promise<void> {
     await cp(fixtureRoot, workspace, { recursive: true });
     await writeFile(path.join(workspace, 'eslint.config.mjs'), buildEslintConfigText(moduleBoundariesUrl));
-    await mkdir(path.dirname(path.join(workspace, from)), { recursive: true });
-    await writeFile(path.join(workspace, from), `${importText}\n`);
 }
 
-// Writes the import into a copy of the fixture workspace, lints it and returns the ESLint messages.
-export async function runCanary(request: CanaryRequest): Promise<readonly CanaryMessage[]> {
+async function writeCanaryFile(workspace: string, file: string, { importText }: CanaryRequest): Promise<void> {
+    await mkdir(path.dirname(path.join(workspace, file)), { recursive: true });
+    await writeFile(path.join(workspace, file), `${importText}\n`);
+}
+
+// Writes every import into its own file of one copy of the fixture workspace and lints them all in one ESLint run.
+// The project graph is built before the files are written, so the canaries add no dependencies to it and cannot
+// form cycles with each other. Returns the messages of each request.
+export async function runCanaries<Request extends CanaryRequest>(
+    requests: readonly Request[],
+): Promise<ReadonlyMap<Request, readonly CanaryMessage[]>> {
     await mkdir(canaryParentFolder, { recursive: true });
     const workspace = await mkdtemp(path.join(canaryParentFolder, 'canary-'));
     try {
-        await prepareWorkspace(workspace, request);
+        await prepareWorkspace(workspace);
         const graph = await runNodeScript(nxScript, ['show', 'projects'], workspace);
         if (graph.exitCode !== 0) {
             throw new CanaryHarnessError(`Building the fixture project graph failed:\n${graph.stdout}\n${graph.stderr}`);
         }
-        return parseEslintOutput(await runNodeScript(eslintScript, ['--format', 'json', request.from], workspace));
+        const placed = placeCanaries(requests);
+        await Promise.all(placed.map(({ request, file }) => writeCanaryFile(workspace, file, request)));
+        const lint = await runNodeScript(eslintScript, ['--format', 'json', ...placed.map(({ file }) => file)], workspace);
+        const messagesByFile = parseEslintOutput(lint, workspace);
+        return new Map(
+            placed.map(({ request, file }) => {
+                const messages = messagesByFile.get(file);
+                if (messages === undefined) {
+                    throw new CanaryHarnessError(`ESLint did not report on ${file}`);
+                }
+                return [request, messages];
+            }),
+        );
     } finally {
         await rm(workspace, { recursive: true, force: true, maxRetries: 5 });
     }
