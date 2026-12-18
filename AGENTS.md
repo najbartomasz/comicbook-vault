@@ -121,6 +121,17 @@ maintainer:
   `corepack enable`, then `pnpm install`, so that better-sqlite3 fetches the
   matching prebuilt binary.
 
+## MCP servers
+
+`.mcp.json` configures three servers, which Claude Code and VS Code both
+read. Each runs from the pinned dev dependency with `node`, so it needs no
+global install and works on every system.
+
+- `nx-mcp`: the Nx workspace, its projects and targets.
+- `angular-cli`: Angular documentation and best practices. It finds no
+  projects, because Nx workspaces have no `angular.json`.
+- `playwright`: browser automation for checking the running app.
+
 ## Decisions
 
 Decisions live in `docs/adr/`, and the rules for writing them are in

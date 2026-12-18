@@ -147,6 +147,9 @@ importers:
       '@nx/workspace':
         specifier: 24.1.1
         version: 24.1.1(@swc-node/register@1.11.1(@swc/core@1.15.47)(@swc/types@0.1.28)(supports-color@8.1.1)(typescript@6.0.3))(@swc/core@1.15.47)(typescript@6.0.3)
+      '@playwright/mcp':
+        specifier: 0.0.86
+        version: 0.0.86
       '@playwright/test':
         specifier: 1.65.1
         version: 1.65.1
@@ -222,6 +225,9 @@ importers:
       nx:
         specifier: 24.1.1
         version: 24.1.1(@swc-node/register@1.11.1(@swc/core@1.15.47)(@swc/types@0.1.28)(supports-color@8.1.1)(typescript@6.0.3))(@swc/core@1.15.47)(typescript@6.0.3)
+      nx-mcp:
+        specifier: 0.25.4
+        version: 0.25.4
       prettier:
         specifier: 3.10.1
         version: 3.10.1
@@ -3182,6 +3188,11 @@ packages:
   '@pkgr/core@0.3.6':
     resolution: {integrity: sha512-SEeaJLb3qBNF/OaXnaR1NmmBbFYk1zC0ZH/52fATcRPLFg/p791YrcyFFy44Bo9sLaGuSuLp5Q6axbb/O+v/RA==}
     engines: {node: ^14.18.0 || >=16.0.0}
+
+  '@playwright/mcp@0.0.86':
+    resolution: {integrity: sha512-4SL9OSINmik3+EObCYJIxH8BkhcqqGU6CM8XIgztW015iBVR9WR6Q0xF180Ery+xuEVyyK5r6nC2bOg3zjgCoA==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   '@playwright/test@1.65.1':
     resolution: {integrity: sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==}
@@ -6589,6 +6600,10 @@ packages:
     resolution: {integrity: sha512-GX0gsdbGVCgnRgbeGaubfjpBXyYRWOOCVeYh08bSQvDZqxz5ndXs1OTfAt/h36G1xvI94YIspsI0sVFqAV9+RQ==}
     engines: {node: '>=20.19.0'}
 
+  nx-mcp@0.25.4:
+    resolution: {integrity: sha512-YWQQwV7QTWNggJsaNN6IXDMO5HnP+No6ieQlNKrGQ5GyxW+oOxQWEMHEVJwTH5rTtPPSRuhg+3UNz56QcGd73Q==}
+    hasBin: true
+
   nx@24.1.1:
     resolution: {integrity: sha512-OITPcvD/ac/JY7TvCnp41sRRG5wRVHfPExgD3MoIRYBgpb4W16FRsacEhka1j0E/Pjft1RiWTWBdn0Vdajvbzg==}
     hasBin: true
@@ -6800,8 +6815,18 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
+  playwright-core@1.66.0-alpha-2026-11-18:
+    resolution: {integrity: sha512-VQ60tKPjqhf/3tHJGKuQ8Qn6e28Ziorhpmh4DGBZThgQp5geZeyKmuoJF2o/OwQBs5K7LNkhxNbOclBoAicqPg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   playwright@1.65.1:
     resolution: {integrity: sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  playwright@1.66.0-alpha-2026-11-18:
+    resolution: {integrity: sha512-otQ+PFujQwUSpcLjoZ1zocwpEEF/5WhsBKaOuZeRhJ3ifjyRJJskKeosaw55WYdJzwlmfugK7OMX/tey1ExhWQ==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -11430,6 +11455,11 @@ snapshots:
 
   '@pkgr/core@0.3.6': {}
 
+  '@playwright/mcp@0.0.86':
+    dependencies:
+      playwright: 1.66.0-alpha-2026-11-18
+      playwright-core: 1.66.0-alpha-2026-11-18
+
   '@playwright/test@1.65.1':
     dependencies:
       playwright: 1.65.1
@@ -15044,6 +15074,8 @@ snapshots:
     dependencies:
       boolbase: 2.0.0
 
+  nx-mcp@0.25.4: {}
+
   nx@24.1.1(@swc-node/register@1.11.1(@swc/core@1.15.47)(@swc/types@0.1.28)(supports-color@8.1.1)(typescript@6.0.3))(@swc/core@1.15.47)(typescript@6.0.3):
     dependencies:
       '@clack/core': 1.4.3
@@ -15385,9 +15417,15 @@ snapshots:
 
   playwright-core@1.65.1: {}
 
+  playwright-core@1.66.0-alpha-2026-11-18: {}
+
   playwright@1.65.1:
     dependencies:
       playwright-core: 1.65.1
+
+  playwright@1.66.0-alpha-2026-11-18:
+    dependencies:
+      playwright-core: 1.66.0-alpha-2026-11-18
 
   pluralize@8.0.0: {}
 
