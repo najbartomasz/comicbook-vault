@@ -8,7 +8,7 @@ CC0. Start a record with `/write-adr <title>`, and see
 
 | # | Title | Status | Date |
 | --- | --- | --- | --- |
-| [0001](0001-architecture-decision-records.md) | Architecture decision records | accepted | 2026-11-26 |
+| [0001](0001-architecture-decision-records.md) | Architecture decision records | superseded by ADR-0028 | 2026-11-26 |
 | [0002](0002-commit-message-convention.md) | Commit message convention | accepted | 2026-11-27 |
 | [0003](0003-nx-monorepo-with-pnpm.md) | Nx monorepo with pnpm | accepted | 2026-11-28 |
 | [0004](0004-maximal-typescript-strictness.md) | Maximal TypeScript strictness | superseded by ADR-0006 | 2026-11-30 |
@@ -35,3 +35,4 @@ CC0. Start a record with `/write-adr <title>`, and see
 | [0025](0025-release-age-policy-for-dependencies.md) | Release age policy for dependencies | accepted | 2026-12-18 |
 | [0026](0026-spec-driven-development-with-openspec.md) | Spec-driven development with OpenSpec | accepted | 2026-12-18 |
 | [0027](0027-ai-tool-neutrality.md) | AI tool neutrality | accepted | 2026-12-18 |
+| [0028](0028-architecture-decision-records-with-editorial-edits.md) | Architecture decision records with editorial edits | accepted | 2026-12-18 |
