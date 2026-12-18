@@ -1,32 +1,77 @@
 schema: spec-driven
-
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
-
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+skillsScope: project
+context: |
+    - One library per feature and side at libs/<side>/<scope>/<feature>; its
+      layers are folders src/<layer>/ with an index.ts. side is web, api or
+      common; layer is domain, application, infrastructure or presentation.
+      (ADR-0009, ADR-0011)
+    - A web library has at least application and presentation; an api library
+      has at least application and infrastructure. (ADR-0009)
+    - api has no presentation layer; controllers are api infrastructure.
+      (ADR-0009)
+    - common holds only the contract of a feature and shared domain types.
+      (ADR-0009)
+    - A feature never imports another feature, only itself and the shared
+      scopes core and db. A screen that shows several features is a page in
+      apps/web that composes them. (ADR-0009, ADR-0010)
+    - Pages in apps/web/src/app/pages only bind inputs and outputs and
+      navigate: no services, HTTP calls or business logic. (ADR-0009)
+    - A layer imports another layer only through the index.ts of its folder.
+      domain imports domain; application imports domain; infrastructure
+      imports domain, application and infrastructure; presentation imports
+      application and presentation. (ADR-0010)
+    - domain and application import no external package and no Node.js
+      built-in. (ADR-0010)
+    - Web presentation imports only Angular packages, only RouterLink from
+      @angular/router, and nothing from the HTTP part of @angular/common. The
+      one exception: it may import the domain folder of the shared core types
+      library, through its index.ts. (ADR-0010)
+    - Web infrastructure imports no Nest, drizzle-orm or better-sqlite3; api
+      infrastructure imports no Angular; common imports no Angular, Nest,
+      drizzle-orm, better-sqlite3 or Node.js built-in. (ADR-0010)
+    - Web infrastructure loads data with httpResource; nothing else in the web
+      code touches HTTP. The app does not use zone.js; components use signals
+      for state and OnPush change detection. (ADR-0012)
+    - Dependency injection tokens are abstract classes. Each feature has a
+      composition root in its outermost layer (infrastructure when it
+      exists, presentation otherwise): a Nest @Module on api, a
+      provideFeature() function on web. (ADR-0007)
+    - Every constructor parameter of a class Nest instantiates has an explicit
+      @Inject(Token); use cases do not. (ADR-0013)
+    - The contract of a feature is Zod schemas in
+      libs/common/<scope>/<feature>/src/infrastructure/<feature>.contract.ts;
+      types are inferred from the schemas, never written again. (ADR-0014)
+    - All Drizzle tables live in libs/api/db/schema/src/infrastructure; SQL
+      migrations are generated with the db-generate target into
+      apps/api/migrations. data/ is never committed. (ADR-0015)
+    - Libraries and layers are created only with nx g @cbv/archkit:feature or
+      nx g @cbv/archkit:layer. (ADR-0011)
+    - Web tests run in real Chromium through Angular's unit-test builder; no
+      jsdom. (ADR-0008)
+    - Coverage: 100% per layer folder in api and common libraries, 100% in web
+      libraries and apps/api, 80% in apps/web and tools/archkit. (ADR-0016)
+    - TDD gate: write the test, run it, show the verbatim failing output and
+      stop; implement only after the maintainer approves. Silence is not
+      approval. A test that passes at once or fails on a compile or import
+      error is not red yet. Refactors, configuration and documentation are
+      exempt. A commit carries the test and its code. (ADR-0018)
+    - Commit scope is <scope>-<feature> or one of the fixed scopes in
+      commitlint.config.ts. (ADR-0002, ADR-0011, ADR-0020)
+rules:
+    proposal:
+        - State the sides affected and whether a contract changes.
+    specs:
+        - Scenarios use Given/When/Then and describe behaviour, never library
+          names.
+    design:
+        - Apply the ADR escalation rule. A decision that is cross-cutting, hard
+          to reverse, or adds or removes a dependency needs a task to write an
+          ADR and to update this config.yaml in the same change. (ADR-0001)
+    tasks:
+        - Name the target of every task, as <side>/<scope>/<feature>/<layer>
+          for a library and layer folder, or as the path of the app or tool.
+        - No task plans a cross-feature import.
+        - Plan every behavioural change as a test task followed by an
+          implementation task. Refactor, configuration and documentation tasks
+          are not split.
+        - Create new libraries and layers with the generators.
