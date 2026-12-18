@@ -127,7 +127,3 @@ be done before the first feature with a repository.
 See tmp/composition-root-api-example.md and
 tmp/composition-root-web-example.md for minimal examples of how the roots look
 on each side.
-
-The bootstrap plan's mention of @angular/core in the web application layer
-contradicts the purity bans. The plan stays unedited, and this ADR supersedes
-it.

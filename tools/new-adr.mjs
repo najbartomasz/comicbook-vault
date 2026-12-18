@@ -3,7 +3,8 @@
 // With --stdin it reads the ADR's text as JSON, one Markdown string per
 // section, and puts each into its section of the template; without it, it
 // copies the template with only the title, date and status filled in. The
-// rules it follows are in docs/adr/0001-architecture-decision-records.md.
+// rules it follows are in
+// docs/adr/0028-architecture-decision-records-with-editorial-edits.md.
 //
 // Usage: node tools/new-adr.mjs <title> [--stdin] [--dir <folder>]
 // Tests: node --test tools/new-adr.spec.mjs
@@ -166,16 +167,15 @@ function fillTemplate(templateContent, { heading, today, sections }) {
         { pattern: /^date:/, newLine: `date: ${today}`, missing: '"date:" line' },
         { pattern: /^# /, newLine: `# ${heading}`, missing: '"#" heading' },
     ];
-    const decisionMakersEdits =
-        Object.hasOwn(sections, DECISION_MAKERS_KEY)
-            ? [
-                  {
-                      pattern: /^decision-makers:/,
-                      newLine: `decision-makers: ${sections[DECISION_MAKERS_KEY]}`,
-                      missing: '"decision-makers:" line',
-                  },
-              ]
-            : [];
+    const decisionMakersEdits = Object.hasOwn(sections, DECISION_MAKERS_KEY)
+        ? [
+              {
+                  pattern: /^decision-makers:/,
+                  newLine: `decision-makers: ${sections[DECISION_MAKERS_KEY]}`,
+                  missing: '"decision-makers:" line',
+              },
+          ]
+        : [];
     const editedLines = applyEach(templateContent.split('\n'), [...edits, ...decisionMakersEdits], replaceFirstTemplateLine);
     const sectionEntries = Object.entries(sections).filter(([key]) => key !== DECISION_MAKERS_KEY);
     const filledLines = applyEach(editedLines, sectionEntries, replaceSectionBody);
