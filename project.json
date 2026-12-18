@@ -17,11 +17,14 @@
             "inputs": [
                 "{workspaceRoot}/tools/new-adr.mjs",
                 "{workspaceRoot}/tools/new-adr.spec.mjs",
+                "{workspaceRoot}/tools/openspec.mjs",
+                "{workspaceRoot}/tools/openspec.spec.mjs",
+                "{workspaceRoot}/node_modules/@fission-ai/openspec/package.json",
                 "{workspaceRoot}/docs/adr/template.md",
                 "{workspaceRoot}/docs/adr/README.md"
             ],
             "options": {
-                "command": "node --test --experimental-test-coverage --test-coverage-exclude=\"**/*.spec.mjs\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tools/new-adr.spec.mjs"
+                "command": "node --test --experimental-test-coverage --test-coverage-exclude=\"**/*.spec.mjs\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tools/new-adr.spec.mjs tools/openspec.spec.mjs"
             }
         }
     }

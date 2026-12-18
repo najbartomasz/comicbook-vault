@@ -57,6 +57,13 @@ jobs:
               run: |
                   pnpm exec commitlint --config "$CONFIG" \
                     --from "$BASE" --to "$HEAD" --verbose
+    openspec:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with: { fetch-depth: 0 }
+            - uses: ./.github/actions/setup
+            - run: pnpm openspec validate --all --strict
     windows-smoke:
         runs-on: windows-latest
         defaults:
