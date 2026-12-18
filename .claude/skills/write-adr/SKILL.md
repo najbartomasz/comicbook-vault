@@ -15,11 +15,11 @@ that are not given and adds the row to the index. This skill only passes it the
 text. Never create or edit a file by hand, and never invent any of the
 decision: every word must come from what the user and you settled in the
 conversation. The rules for ADRs live in
-`docs/adr/0001-architecture-decision-records.md`; this skill follows them and
-adds none.
+`docs/adr/0028-architecture-decision-records-with-editorial-edits.md`; this
+skill follows them and adds none.
 
 1. If the title is empty, ask for one and stop. Read the **Names** rule in
-   ADR-0001; if the title doesn't follow it, suggest one that does and wait
+   ADR-0028; if the title doesn't follow it, suggest one that does and wait
    for an answer before going on.
 2. Check that the conversation settled the four things every ADR needs: who
    decided, the context and problem, the considered options and the outcome.

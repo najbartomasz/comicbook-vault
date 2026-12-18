@@ -4,7 +4,8 @@ Decisions are recorded as [MADR](https://adr.github.io/madr/) 4.0.0
 records. `template.md` is MADR's full template, trimmed to three
 front-matter fields and wrapped at 80 columns; MADR is licensed MIT or
 CC0. Start a record with `/write-adr <title>`, and see
-[ADR-0001](0001-architecture-decision-records.md) for the rules.
+[ADR-0028](0028-architecture-decision-records-with-editorial-edits.md) for
+the rules.
 
 | # | Title | Status | Date |
 | --- | --- | --- | --- |
