@@ -101,6 +101,30 @@ maintainer:
 - A `gh` command that changes something, such as opening or merging a PR,
   needs the maintainer's explicit go.
 
+## Code style
+
+- Spell names out: no single letters, no cryptic abbreviations, a catch
+  binding is `error`, and functions get verbs. Wrap long lines the way
+  Prettier does instead of shortening a name.
+- Angular and NestJS code is object-oriented: classes, constructor
+  injection and decorators. Standalone scripts in `tools/` are plain
+  `.mjs` and functional: pure functions decide, one thin function does the
+  I/O, and nothing is mutated in place. `tools/new-adr.mjs` is the example.
+- Specs import `describe`, `it`, `expect` and `vi` from `vitest`; there are
+  no globals. Name a spec after what it tests, never `index.spec.ts`. Label
+  its blocks `// Given`, `// When` and `// Then`. Tests of tooling that reads
+  repository files run on copies of the real files.
+
+## Scope of changes
+
+- Do not invent layers, library kinds, tag values or commit scopes. Fit a
+  need into the existing categories, or ask first, and say why it sits where
+  it does.
+- Add config and dependencies only together with the tool that uses them.
+  Offer an extra in one line, and drop it if it is declined.
+- Nothing committed may assume Windows or Linux: no `cmd /c`, no shell-only
+  syntax in scripts or configs. CI runs on Linux and Windows.
+
 ## Generated files, do not edit
 
 - `.agents/skills/` and `.claude/skills/openspec*`, written by
