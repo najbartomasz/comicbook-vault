@@ -120,7 +120,6 @@ change to a flag or an overlay.
 ## More Information
 
 This record supersedes [ADR-0004](0004-maximal-typescript-strictness.md),
-which keeps its text and gets only the status `superseded by ADR-0006`. The
-bootstrap plan is in `docs/bootstrap-plan.md`, and `tsconfig.base.json` holds
-the flags. The `target`, `module` and `lib` settings are also in
-`tsconfig.base.json` and are not part of this decision.
+which keeps its text and gets only the status `superseded by ADR-0006`.
+`tsconfig.base.json` holds the flags. The `target`, `module` and `lib` settings
+are also in `tsconfig.base.json` and are not part of this decision.
