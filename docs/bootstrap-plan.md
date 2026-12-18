@@ -4815,7 +4815,7 @@ gh api "repos/$REPO/rulesets/$ID" -q '.rules[]
 | 6 Commit tooling | C50–C54 | ☑ |
 | 7 CI + GitHub | C55–C59, P7a–c | ☑ |
 | 8 Deps + security | C60–C63, P8 | ☑ |
-| 9 OpenSpec + AI | C64–C70, P9 | ☐ |
+| 9 OpenSpec + AI | C64–C70, P9 | ☑ |
 
 ## Appendix B — Decisions to make (in order of need)
 
