@@ -1,6 +1,6 @@
 // Runs the pinned OpenSpec CLI with its telemetry and registry check off.
-// OpenSpec reads both opt-outs from the environment only, so this wrapper
-// sets the variable for the one command and nothing is set globally.
+// Its only other opt-out is a per-user global config, so this wrapper sets
+// the environment variable for the one command and nothing is set globally.
 //
 // Usage: node tools/openspec.mjs <openspec arguments>
 // Tests: node --test tools/openspec.spec.mjs
