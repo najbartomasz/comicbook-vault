@@ -4,7 +4,7 @@
     "scripts": {
         "mutate": "stryker run",
         "openspec": "node tools/openspec.mjs",
-        "prepare": "husky"
+        "prepare": "husky && pnpm openspec init --tools claude --scope project --profile core --no-animation"
     },
     "private": true,
     "dependencies": {
