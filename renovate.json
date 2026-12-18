@@ -3,6 +3,11 @@
     "extends": ["config:best-practices", ":semanticCommits", ":semanticCommitScope(deps)", ":dependencyDashboard"],
     "packageRules": [
         {
+            "description": "The registry serves a version 14 days after its release (ADR-0025).",
+            "matchDatasources": ["npm"],
+            "minimumReleaseAge": "15 days"
+        },
+        {
             "matchDepTypes": ["devDependencies"],
             "matchUpdateTypes": ["patch"],
             "automerge": true

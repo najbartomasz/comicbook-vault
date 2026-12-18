@@ -31,4 +31,5 @@ CC0. Start a record with `/write-adr <title>`, and see
 | [0021](0021-trunk-based-development.md) | Trunk-based development | accepted | 2026-12-16 |
 | [0022](0022-continuous-integration.md) | Continuous integration | accepted | 2026-12-16 |
 | [0023](0023-releases.md) | Releases | accepted | 2026-12-16 |
-| [0024](0024-dependency-and-security-tooling.md) | Dependency and security tooling | accepted | 2026-12-17 |
+| [0024](0024-dependency-and-security-tooling.md) | Dependency and security tooling | superseded by ADR-0025 | 2026-12-17 |
+| [0025](0025-release-age-policy-for-dependencies.md) | Release age policy for dependencies | accepted | 2026-12-18 |
