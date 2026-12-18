@@ -9,10 +9,117 @@ It is also a place to practice spec-driven development, ADRs and TDD.
 
 Bootstrapping. Follow `docs/bootstrap-plan.md` in order.
 
-## Never
+## Commands
 
-- Commit secrets.
-- Commit files under `data/`.
+Run everything from the repository root. Use `pnpm nx …` for project
+targets and `pnpm exec <tool>` for any other binary. Never install a tool
+globally.
+
+- Targets: `pnpm nx show project <project>` lists a project's targets, such
+  as `serve`, `e2e`, `db-generate` and `db-migrate`.
+- Check: `pnpm nx run-many -t lint typecheck test build` and
+  `pnpm nx format:check`. This is the green check before every commit. CI
+  also runs `pnpm nx affected -t e2e` and, for spec changes,
+  `pnpm openspec validate --all --strict`.
+- Mutation testing: `pnpm run mutate`.
+- OpenSpec: `pnpm openspec <command>`. The skills it generates say
+  `openspec …`, but that is not on the PATH. The script runs the pinned CLI
+  with its telemetry off.
+
+## Architecture in one screen
+
+- One library per feature and side at `libs/<side>/<scope>/<feature>`, with
+  `web`, `api` and `common` as sides. Its layers are the folders
+  `src/<layer>/`: `domain`, `application`, `infrastructure` and
+  `presentation`.
+- A feature never imports another feature, only itself and the shared scopes
+  `core` and `db`. A screen of several features is a page in `apps/web`.
+- Lint enforces the boundaries. The rules are in ADR-0007 and ADR-0009 to
+  ADR-0015, and `openspec/config.yaml` has them as checkable constraints.
+
+## Adding a feature
+
+1. Describe it with `/openspec-propose`. It writes the proposal, specs,
+   design and tasks. Review them before anything else.
+2. Create libraries and layers only with the generators, never by hand. Try
+   a command with `--dry-run` first:
+   ```bash
+   pnpm nx g @cbv/archkit:feature --scope=<scope> --name=<name> --side=both \
+     --layers=application --layers=infrastructure --layers=presentation
+   pnpm nx g @cbv/archkit:layer --feature=<scope>-<name> --side=web \
+     --layer=domain
+   ```
+3. Implement the tasks with `/openspec-apply-change`, under the TDD gate.
+4. Archive the finished change with `/openspec-archive-change`.
+
+## The TDD gate
+
+Each behavioural change is a test task, then an implementation task.
+
+- The agent writes the test, runs it, shows the verbatim failing output and
+  stops. Code starts only after the maintainer approves. Silence is not
+  approval, and no one else can approve for the maintainer.
+- A test that passes at once, or fails only on a compile or import error, is
+  not red yet.
+- Exempt: refactors, configuration and documentation. A test that hardens
+  behaviour that already exists is shown failing against a deliberate change
+  to the code, and the change is then reverted.
+- One commit carries the test and its code, so every commit stays green.
+
+## Commits and pull requests
+
+Follow `docs/adr/0002-commit-message-convention.md`:
+
+- The header is `type(scope)!: description`, where `!` marks a breaking
+  change and needs a `BREAKING CHANGE` footer. The type is one of `feat`,
+  `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`
+  and `revert`. The scope is required. The description has at most 50
+  characters, in the imperative, lower-case and without a period.
+- The body is required. It says what changed and why, and it is wrapped at
+  72 columns.
+- Footers are only `Refs: ADR-NNNN`, which names an ADR that already
+  exists, and `BREAKING CHANGE: …`.
+- The scope is one of the computed list in `commitlint.config.ts`: the fixed
+  scopes plus a `<scope>-<feature>` for every library under `libs/`.
+- Never commit with a one-line `-m`. Run
+  `git config commit.template .gitmessage` once per clone.
+- Branches are named `<type>/<kebab-description>`, with the type of the PR
+  title, or `spike/<name>` for throwaways. Every change reaches
+  `main` through a pull request. The squash commit is the PR title plus the
+  PR body, so both follow the same rules. Create it with
+  `gh pr create --body-file <file>`.
+- Add no `Co-Authored-By` trailer and no tool attribution to commits or PRs.
+
+## Git handover
+
+The agent runs git itself, except `git add`, `git commit` and `git push`,
+and anything that rewrites history. For those it hands the lines to the
+maintainer:
+
+- Write the message to `tmp/commit-msg.txt` and check it first with
+  `pnpm exec commitlint < tmp/commit-msg.txt`.
+- Hand over only these lines, in this order: one `git add <path>` per path
+  (never several paths on a line, never `git add .`),
+  `git commit -F tmp/commit-msg.txt`, `rm tmp/commit-msg.txt`, and the push
+  lines. No `cd`: the maintainer runs them from the repository root.
+- A `gh` command that changes something, such as opening or merging a PR,
+  needs the maintainer's explicit go.
+
+## Generated files, do not edit
+
+- `.agents/skills/` and `.claude/skills/openspec*`, written by
+  `openspec init` in the `prepare` script on every install and git-ignored.
+- `apps/api/migrations/**`: edit the schema, then run `db-generate`.
+- `CHANGELOG.md`.
+
+## Dependency upgrades
+
+- The Nx group is labelled `needs-nx-migrate` and never merges itself. Follow
+  ADR-0024.
+- A new dependency version must satisfy the release age policy of ADR-0025.
+- After a `.node-version` bump, reinstall Node with nvm and run
+  `corepack enable`, then `pnpm install`, so that better-sqlite3 fetches the
+  matching prebuilt binary.
 
 ## Decisions
 
@@ -22,14 +129,9 @@ edited, except for the status line when a new ADR supersedes them.
 Create every ADR with `tools/new-adr.mjs`. A proposed ADR may be edited by
 hand until it is accepted.
 
-## Commits
+## Never
 
-Follow `docs/adr/0002-commit-message-convention.md`:
-
-- The header is `type(scope): description`. The type is one of those the
-  ADR lists. The scope is required. The description has at most 50
-  characters.
-- The body is required. It says what changed and why, and it is wrapped at
-  72 columns.
-- The scope is one of the computed list in `commitlint.config.ts`: the fixed
-  scopes plus a `<scope>-<feature>` for every library under `libs/`.
+- Commit secrets.
+- Commit files under `data/`.
+- Skip the hooks with `--no-verify`.
+- Edit the text of an accepted ADR.
