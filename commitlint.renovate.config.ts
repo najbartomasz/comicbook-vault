@@ -9,5 +9,6 @@ export default {
         'body-empty': [RuleConfigSeverity.Disabled],
         'body-max-line-length': [RuleConfigSeverity.Disabled],
         'breaking-change-footer': [RuleConfigSeverity.Disabled],
+        'footer-leading-blank': [RuleConfigSeverity.Disabled],
     },
 } satisfies UserConfig;
