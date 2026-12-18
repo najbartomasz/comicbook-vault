@@ -3,6 +3,7 @@
     "version": "0.0.0",
     "scripts": {
         "mutate": "stryker run",
+        "openspec": "node tools/openspec.mjs",
         "prepare": "husky"
     },
     "private": true,
