@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0025
 date: 2026-12-17
 decision-makers: Tomasz Najbar
 ---

@@ -1,5 +1,7 @@
 autoInstallPeers: true
 savePrefix: ''
+# 14 days, in minutes, the registry's wait: pnpm checks every lockfile entry against it (ADR-0025)
+minimumReleaseAge: 20160
 allowBuilds:
     nx: true
     '@scarf/scarf': false
