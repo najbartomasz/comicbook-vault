@@ -126,7 +126,6 @@ superseding ADR.
 
 ## More Information
 
-The bootstrap plan is in `docs/bootstrap-plan.md`. `tsconfig.base.json` holds
-the flags, and this record is the reason for them. The `target`, `module` and
-`lib` settings are also in `tsconfig.base.json` and are not part of this
-decision.
+`tsconfig.base.json` holds the flags, and this record is the reason for them.
+The `target`, `module` and `lib` settings are also in `tsconfig.base.json` and
+are not part of this decision.

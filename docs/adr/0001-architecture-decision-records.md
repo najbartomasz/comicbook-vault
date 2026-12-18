@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0028
 date: 2026-11-26
 decision-makers: Tomasz Najbar
 ---
@@ -57,10 +57,6 @@ section, which helps while learning. These rules apply:
   become an ADR when it is cross-cutting, hard to reverse, or adds or removes
   a dependency. Any other decision stays in that change's design or specs.
 * **Index.** `docs/adr/README.md` lists every record with its status and date.
-* **The bootstrap plan.** `docs/bootstrap-plan.md` records how the repository is
-  bootstrapped. It still orders the bootstrap work, but wherever an ADR exists,
-  the ADR is authoritative. Once the bootstrap is done, the plan is history
-  only.
 
 ### Consequences
 

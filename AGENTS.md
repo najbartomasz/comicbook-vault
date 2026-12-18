@@ -131,8 +131,9 @@ global install and works on every system.
 ## Decisions
 
 Decisions live in `docs/adr/`, and the rules for writing them are in
-`docs/adr/0001-architecture-decision-records.md`. Accepted ADRs are never
-edited, except for the status line when a new ADR supersedes them.
+`docs/adr/0028-architecture-decision-records-with-editorial-edits.md`.
+Accepted ADRs are never edited, except for the status line when a new ADR
+supersedes them and for editorial edits, each in a commit of its own.
 Create every ADR with `tools/new-adr.mjs`. A proposed ADR may be edited by
 hand until it is accepted.
 
@@ -141,4 +142,4 @@ hand until it is accepted.
 - Commit secrets.
 - Commit files under `data/`.
 - Skip the hooks with `--no-verify`.
-- Edit the text of an accepted ADR.
+- Edit an accepted ADR beyond the status line and editorial edits.

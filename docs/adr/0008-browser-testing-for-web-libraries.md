@@ -9,9 +9,9 @@ decision-makers: Tomasz Najbar
 ## Context and Problem Statement
 
 Web libraries need a way to run their unit tests. The web app already runs
-its tests in Chromium through Angular's unit-test builder. The bootstrap plan
-suggested the Analog Vitest runner with jsdom for libraries instead. That would
-build and run the tests of libraries in a second way, next to the app's.
+its tests in Chromium through Angular's unit-test builder. One alternative is
+the Analog Vitest runner with jsdom for libraries. That would build and run the
+tests of libraries in a second way, next to the app's.
 
 Angular's unit-test builder needs a build target, and a library has none.
 Without one the builder fails with "Could not load build target options". The
@@ -136,6 +136,3 @@ operating system, so each platform needs its own, and CI covers both Linux and
 Windows. The `.gitignore` also ignores `__screenshots__/`, where the baselines
 are written. A later ADR settles where baselines live before the generator sets
 any up.
-
-The bootstrap plan names the Analog runner and jsdom for web libraries. The plan
-stays unedited. Where it differs, this ADR is authoritative (ADR-0001).

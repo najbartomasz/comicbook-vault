@@ -66,7 +66,7 @@ rules:
     design:
         - Apply the ADR escalation rule. A decision that is cross-cutting, hard
           to reverse, or adds or removes a dependency needs a task to write an
-          ADR and to update this config.yaml in the same change. (ADR-0001)
+          ADR and to update this config.yaml in the same change. (ADR-0028)
     tasks:
         - Name the target of every task, as <side>/<scope>/<feature>/<layer>
           for a library and layer folder, or as the path of the app or tool.
