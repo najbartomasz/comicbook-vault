@@ -64,7 +64,7 @@
         "@swc-node/register": "1.11.1",
         "@swc/core": "1.15.47",
         "@types/better-sqlite3": "9.6.0",
-        "@types/node": "24.19.4",
+        "@types/node": "26.6.12",
         "@types/supertest": "7.2.1",
         "@vitest/browser-playwright": "4.1.12",
         "@vitest/coverage-v8": "4.1.12",
@@ -94,6 +94,6 @@
     },
     "packageManager": "pnpm@11.28.11",
     "engines": {
-        "node": ">=24 <25"
+        "node": ">=24 <27"
     }
 }
