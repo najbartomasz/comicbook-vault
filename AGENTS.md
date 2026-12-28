@@ -138,9 +138,8 @@ maintainer:
 - The Nx group is labelled `needs-nx-migrate` and never merges itself. Follow
   ADR-0024.
 - A new dependency version must satisfy the release age policy of ADR-0025.
-- After a `.node-version` bump, reinstall Node with nvm and run
-  `corepack enable`, then `pnpm install`, so that better-sqlite3 fetches the
-  matching prebuilt binary.
+- After a `.node-version` bump, reinstall Node with nvm, then run
+  `pnpm install`.
 
 ## MCP servers
 

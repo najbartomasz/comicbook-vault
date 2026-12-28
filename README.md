@@ -6,10 +6,10 @@ records and test-driven development.
 
 ## Prerequisites
 
-- Node 24 LTS, in the exact version pinned in
+- Node 26 LTS, in the exact version pinned in
   [`.node-version`](.node-version).
-- pnpm, installed through Corepack (`corepack enable`), which ships with
-  Node 24.
+- pnpm 11, installed [standalone](https://pnpm.io/installation). It switches
+  to the version that `packageManager` in `package.json` pins.
 - Git.
 - VS Code extensions: Angular Language Service, ESLint, Prettier, Vitest,
   Playwright Test and Nx Console.
