@@ -725,7 +725,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             expect(withoutWhitespace(appModuleAfter)).toContain(withoutWhitespace(importsBefore));
             // And the controller and the providers are still there
             expect(appModuleAfter).toContain('controllers: [HealthController]');
-            expect(appModuleAfter).toContain('...databaseProviders');
+            expect(appModuleAfter).toContain('useClass: ZodValidationPipe');
         });
 
         it('appends to the imports that are already there', async () => {
