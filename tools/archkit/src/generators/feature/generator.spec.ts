@@ -157,8 +157,8 @@ const routesFile = 'apps/web/src/app/app.routes.ts';
 const readRepositoryFile = (name: string): string => readFileSync(path.resolve(repositoryFolder, name), 'utf8');
 const appModuleFile = 'apps/api/src/app/app.module.ts';
 // The generated workspace formats what it writes with its own Prettier settings, so files are compared without whitespace
-const withoutWhitespace = (text: string | null): string => (text ?? '').replaceAll(/\s+/g, '');
-const countOccurrences = (text: string | null, pattern: RegExp): number => (text ?? '').split(pattern).length - 1;
+const withoutWhitespace = (text: ReturnType<Tree['read']>): string => (text ?? '').replaceAll(/\s+/g, '');
+const countOccurrences = (text: ReturnType<Tree['read']>, pattern: RegExp): number => (text ?? '').split(pattern).length - 1;
 
 const constraintFile = 'eslint/feature-constraints.json';
 const constraintOf = (feature: string): object => ({
