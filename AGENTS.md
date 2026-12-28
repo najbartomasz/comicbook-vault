@@ -75,9 +75,8 @@ Follow `docs/adr/0002-commit-message-convention.md`:
   72 columns.
 - Footers are only `Refs: ADR-NNNN`, which names an ADR that already
   exists, and `BREAKING CHANGE: …`.
-- The scope is one of the list that
-  `tools/archkit/src/lib/commit-scopes.ts` computes: the fixed scopes plus a
-  `<scope>-<feature>` for every library under `libs/`.
+- The scope is one of the fixed scopes in `commitlint.config.ts`, or a
+  `<scope>-<feature>` for a library under `libs/`.
 - Never commit with a one-line `-m`. Run
   `git config commit.template .gitmessage` once per clone.
 - Branches are named `<type>/<kebab-description>`, with the type of the PR

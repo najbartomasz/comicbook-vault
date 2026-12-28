@@ -3,6 +3,9 @@ import { RuleConfigSeverity, type UserConfig } from '@commitlint/types';
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import { computeCommitScopes } from './tools/archkit/src/lib/commit-scopes';
 
+// Scopes for changes outside a feature. Each library under libs/ adds its own <scope>-<feature>.
+const FIXED_SCOPES = ['repo', 'ci', 'deps', 'adr', 'openspec', 'release', 'web', 'api', 'web-e2e', 'archkit'];
+
 export default {
     extends: ['@commitlint/config-conventional'],
     plugins: [
@@ -19,7 +22,7 @@ export default {
     rules: {
         'breaking-change-footer': [RuleConfigSeverity.Error, 'always'],
         'scope-empty': [RuleConfigSeverity.Error, 'never'],
-        'scope-enum': [RuleConfigSeverity.Error, 'always', computeCommitScopes(import.meta.dirname)],
+        'scope-enum': [RuleConfigSeverity.Error, 'always', computeCommitScopes(import.meta.dirname, FIXED_SCOPES)],
         // ADR-0002: description <= 50, required body wrapped at 72
         'subject-max-length': [RuleConfigSeverity.Error, 'always', 50],
         'body-empty': [RuleConfigSeverity.Error, 'never'],

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { computeCommitScopes } from './commit-scopes';
 
 const realWorkspaceRoot = path.resolve(__dirname, '../../../..');
-const fixedExtras = ['adr', 'api', 'archkit', 'ci', 'deps', 'openspec', 'release', 'repo', 'web', 'web-e2e'];
+const fixedScopes = ['ci', 'repo'];
 
 describe('computeCommitScopes', () => {
     let workspaceRoot: string;
@@ -24,14 +24,14 @@ describe('computeCommitScopes', () => {
         rmSync(workspaceRoot, { recursive: true, force: true });
     });
 
-    it('gives only the fixed extras when libs is empty', () => {
+    it('gives only the fixed scopes when libs is empty', () => {
         // Given an empty libs folder
 
         // When
-        const scopes = computeCommitScopes(workspaceRoot);
+        const scopes = computeCommitScopes(workspaceRoot, fixedScopes);
 
         // Then
-        expect(scopes).toEqual(fixedExtras);
+        expect(scopes).toEqual(fixedScopes);
     });
 
     it('gives one scope for a feature mirrored on web, api and common', () => {
@@ -41,11 +41,11 @@ describe('computeCommitScopes', () => {
         makeFolder('libs', 'common', 'shelf', 'catalog');
 
         // When
-        const scopes = computeCommitScopes(workspaceRoot);
+        const scopes = computeCommitScopes(workspaceRoot, fixedScopes);
 
         // Then
         expect(scopes.filter((scope) => scope === 'shelf-catalog')).toEqual(['shelf-catalog']);
-        expect(scopes).toHaveLength(fixedExtras.length + 1);
+        expect(scopes).toHaveLength(fixedScopes.length + 1);
     });
 
     it('joins scope and feature with a dash', () => {
@@ -53,7 +53,7 @@ describe('computeCommitScopes', () => {
         makeFolder('libs', 'web', 'core', 'ui');
 
         // When
-        const scopes = computeCommitScopes(workspaceRoot);
+        const scopes = computeCommitScopes(workspaceRoot, fixedScopes);
 
         // Then
         expect(scopes).toContain('core-ui');
@@ -65,10 +65,10 @@ describe('computeCommitScopes', () => {
         writeFileSync(path.join(workspaceRoot, 'libs', 'web', 'core', 'README.md'), 'not a feature');
 
         // When
-        const scopes = computeCommitScopes(workspaceRoot);
+        const scopes = computeCommitScopes(workspaceRoot, fixedScopes);
 
         // Then
-        expect(scopes).toEqual(fixedExtras);
+        expect(scopes).toEqual(fixedScopes);
     });
 
     it('never turns a side, a scope alone or a folder inside a feature into a scope', () => {
@@ -76,10 +76,10 @@ describe('computeCommitScopes', () => {
         makeFolder('libs', 'web', 'core', 'ui', 'src', 'domain');
 
         // When
-        const scopes = computeCommitScopes(workspaceRoot);
+        const scopes = computeCommitScopes(workspaceRoot, fixedScopes);
 
         // Then
-        expect(scopes).toEqual([...fixedExtras, 'core-ui'].toSorted((first, second) => first.localeCompare(second)));
+        expect(scopes).toEqual([...fixedScopes, 'core-ui'].toSorted((first, second) => first.localeCompare(second)));
     });
 
     it('returns a sorted list without duplicates', () => {
@@ -89,7 +89,7 @@ describe('computeCommitScopes', () => {
         makeFolder('libs', 'api', 'db', 'schema');
 
         // When
-        const scopes = computeCommitScopes(workspaceRoot);
+        const scopes = computeCommitScopes(workspaceRoot, fixedScopes);
 
         // Then
         expect(scopes).toEqual([...new Set(scopes)].toSorted((first, second) => first.localeCompare(second)));
@@ -99,7 +99,7 @@ describe('computeCommitScopes', () => {
         // Given the real workspace
 
         // When
-        const scopes = computeCommitScopes(realWorkspaceRoot);
+        const scopes = computeCommitScopes(realWorkspaceRoot, fixedScopes);
 
         // Then
         expect(scopes).toContain('core-ui');

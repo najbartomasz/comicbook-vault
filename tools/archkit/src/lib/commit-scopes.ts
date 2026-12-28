@@ -1,8 +1,6 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
-const FIXED_SCOPES = ['repo', 'ci', 'deps', 'adr', 'openspec', 'release', 'web', 'api', 'web-e2e', 'archkit'];
-
 // Lists the names of the folders directly inside a folder, or nothing when the folder does not exist.
 function listSubfolderNames(folder: string): string[] {
     try {
@@ -22,11 +20,11 @@ function listScopesOfSide(sideFolder: string): string[] {
 }
 
 // Computes every valid commit scope: one <scope>-<feature> per libs/<side>/<scope>/<feature> folder
-// (the same feature on several sides counts once) plus the fixed scopes, sorted.
+// (the same feature on several sides counts once) plus the given fixed scopes, sorted.
 // It imports only node: modules because commitlint loads this file directly.
-export function computeCommitScopes(workspaceRoot: string): string[] {
+export function computeCommitScopes(workspaceRoot: string, fixedScopes: readonly string[]): string[] {
     const libsFolder = path.join(workspaceRoot, 'libs');
     const featureScopes = listSubfolderNames(libsFolder).flatMap((sideName) => listScopesOfSide(path.join(libsFolder, sideName)));
 
-    return [...new Set([...FIXED_SCOPES, ...featureScopes])].toSorted((first, second) => first.localeCompare(second));
+    return [...new Set([...fixedScopes, ...featureScopes])].toSorted((first, second) => first.localeCompare(second));
 }
