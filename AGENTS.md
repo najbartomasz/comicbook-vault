@@ -15,8 +15,8 @@ globally.
   as `serve`, `e2e`, `db-generate` and `db-migrate`.
 - Check: `pnpm nx run-many -t lint typecheck test build`,
   `pnpm nx format:check` and `pnpm exec markdownlint-cli2`. This is the green
-  check before every commit. CI also runs `pnpm nx affected -t e2e` and, for
-  spec changes, `pnpm openspec validate --all --strict`.
+  check before every commit. CI also runs `pnpm nx affected -t e2e` and
+  `pnpm openspec validate --all --strict`.
 - Mutation testing: `pnpm run mutate`.
 - OpenSpec: `pnpm openspec <command>`. The skills it generates say
   `openspec …`, but that is not on the PATH. The script runs the pinned CLI
@@ -75,8 +75,9 @@ Follow `docs/adr/0002-commit-message-convention.md`:
   72 columns.
 - Footers are only `Refs: ADR-NNNN`, which names an ADR that already
   exists, and `BREAKING CHANGE: …`.
-- The scope is one of the computed list in `commitlint.config.ts`: the fixed
-  scopes plus a `<scope>-<feature>` for every library under `libs/`.
+- The scope is one of the list that
+  `tools/archkit/src/lib/commit-scopes.ts` computes: the fixed scopes plus a
+  `<scope>-<feature>` for every library under `libs/`.
 - Never commit with a one-line `-m`. Run
   `git config commit.template .gitmessage` once per clone.
 - Branches are named `<type>/<kebab-description>`, with the type of the PR
@@ -111,8 +112,9 @@ maintainer:
   `.mjs` and functional: pure functions decide, one thin function does the
   I/O, and nothing is mutated in place. `tools/new-adr.mjs` is the example.
 - Specs import `describe`, `it`, `expect` and `vi` from `vitest`, except the
-  `tools/*.spec.mjs` files, which use `node:test`. There are no globals. Name
-  a spec after what it tests, never `index.spec.ts`. Label its blocks
+  `tools/*.spec.mjs` files, which use `node:test`, and the end-to-end specs,
+  which import `test` and `expect` from `@playwright/test`. There are no
+  globals. Name a spec after what it tests, never `index.spec.ts`. Label its blocks
   `// Given`, `// When` and `// Then`. Tests of tooling that reads repository
   files run on copies of the real files.
 
