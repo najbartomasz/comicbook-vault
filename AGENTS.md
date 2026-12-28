@@ -110,10 +110,11 @@ maintainer:
   injection and decorators. Standalone scripts in `tools/` are plain
   `.mjs` and functional: pure functions decide, one thin function does the
   I/O, and nothing is mutated in place. `tools/new-adr.mjs` is the example.
-- Specs import `describe`, `it`, `expect` and `vi` from `vitest`; there are
-  no globals. Name a spec after what it tests, never `index.spec.ts`. Label
-  its blocks `// Given`, `// When` and `// Then`. Tests of tooling that reads
-  repository files run on copies of the real files.
+- Specs import `describe`, `it`, `expect` and `vi` from `vitest`, except the
+  `tools/*.spec.mjs` files, which use `node:test`. There are no globals. Name
+  a spec after what it tests, never `index.spec.ts`. Label its blocks
+  `// Given`, `// When` and `// Then`. Tests of tooling that reads repository
+  files run on copies of the real files.
 
 ## Scope of changes
 
