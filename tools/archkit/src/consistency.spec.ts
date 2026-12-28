@@ -30,7 +30,9 @@ const workspaceOf = (libraries: LibraryDescription[], changes: Partial<Workspace
     libraries,
     aliases: {
         '@cbv/archkit': ['./tools/archkit/src/index.ts'],
-        ...Object.fromEntries(libraries.flatMap((library) => layersOf(library).map((layer) => [aliasOf(library, layer), [`./${indexOf(library, layer)}`]]))),
+        ...Object.fromEntries(
+            libraries.flatMap((library) => layersOf(library).map((layer) => [aliasOf(library, layer), [`./${indexOf(library, layer)}`]])),
+        ),
     },
     featureConstraints: libraries
         .flatMap(({ tags }) => tags.filter((tag) => tag.startsWith('feature:')))
@@ -71,9 +73,17 @@ describe('findInconsistencies', () => {
 
     it.each([
         ['has no side tag', ['scope:collection', 'feature:collection-a'], 'must have exactly one "side:" tag, found 0'],
-        ['has two side tags', ['side:web', 'side:api', 'scope:collection', 'feature:collection-a'], 'must have exactly one "side:" tag, found 2'],
+        [
+            'has two side tags',
+            ['side:web', 'side:api', 'scope:collection', 'feature:collection-a'],
+            'must have exactly one "side:" tag, found 2',
+        ],
         ['has no scope tag', ['side:web', 'feature:collection-a'], 'must have exactly one "scope:" tag, found 0'],
-        ['has two scope tags', ['side:web', 'scope:collection', 'scope:core', 'feature:collection-a'], 'must have exactly one "scope:" tag, found 2'],
+        [
+            'has two scope tags',
+            ['side:web', 'scope:collection', 'scope:core', 'feature:collection-a'],
+            'must have exactly one "scope:" tag, found 2',
+        ],
         ['has no feature tag', ['side:web', 'scope:collection'], 'must have exactly one "feature:" tag, found 0'],
     ])('reports a library that %s', (_description, tags, expectedProblem) => {
         const libraries = replacing(webFeature, libraryAt(webFeature.root, webFeature.sourceFolders, tags));
@@ -113,7 +123,10 @@ describe('findInconsistencies', () => {
     });
 
     it('reports an alias that points at a file that does not exist', () => {
-        const aliases = { ...workspaceOf(consistentLibraries).aliases, '@cbv/web/gone/x/domain': ['./libs/web/gone/x/src/domain/index.ts'] };
+        const aliases = {
+            ...workspaceOf(consistentLibraries).aliases,
+            '@cbv/web/gone/x/domain': ['./libs/web/gone/x/src/domain/index.ts'],
+        };
 
         const problems = findInconsistencies(workspaceOf(consistentLibraries, { aliases }));
 

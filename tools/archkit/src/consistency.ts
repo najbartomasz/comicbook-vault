@@ -51,7 +51,9 @@ const aliasOfLayer = ({ root }: LibraryDescription, layer: string): string => `@
 function featuresWithoutConstraint({ libraries, featureConstraints }: WorkspaceDescription): string[] {
     const constrainedTags = new Set(featureConstraints.map(({ sourceTag }) => sourceTag));
     const featureTags = new Set(libraries.flatMap((library) => valuesOfAxis(library, 'feature')).map((feature) => `feature:${feature}`));
-    return [...featureTags].filter((featureTag) => !constrainedTags.has(featureTag)).toSorted((left, right) => left.localeCompare(right, 'en'));
+    return [...featureTags]
+        .filter((featureTag) => !constrainedTags.has(featureTag))
+        .toSorted((left, right) => left.localeCompare(right, 'en'));
 }
 
 const tagProblems = (library: LibraryDescription): string[] =>
@@ -121,12 +123,16 @@ export function describeWorkspace(rootPath: string): WorkspaceDescription {
     const projectFiles = readdirSync(path.join(rootPath, librariesFolder), { recursive: true, encoding: 'utf8' })
         .map((relativePath) => toForwardSlashes(relativePath))
         .filter((relativePath) => isLibraryProjectFile(relativePath));
-    const { compilerOptions } = readJsonFile(path.join(rootPath, 'tsconfig.base.json')) as { compilerOptions: { paths: Record<string, string[]> } };
+    const { compilerOptions } = readJsonFile(path.join(rootPath, 'tsconfig.base.json')) as {
+        compilerOptions: { paths: Record<string, string[]> };
+    };
     const aliasTargets = Object.values(compilerOptions.paths).flat();
     return {
         libraries: projectFiles.map((projectFile) => describeLibrary(rootPath, projectFile)),
         aliases: compilerOptions.paths,
         featureConstraints: readJsonFile(path.join(rootPath, featureConstraintsFile)) as { sourceTag: string }[],
-        existingFiles: new Set(aliasTargets.map((target) => target.replace(/^\.\//, '')).filter((target) => existsSync(path.join(rootPath, target)))),
+        existingFiles: new Set(
+            aliasTargets.map((target) => target.replace(/^\.\//, '')).filter((target) => existsSync(path.join(rootPath, target))),
+        ),
     };
 }
