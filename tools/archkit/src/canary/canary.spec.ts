@@ -245,6 +245,12 @@ const purityCases: readonly CanaryCase[] = [
         bannedExternal(inLayer('application')),
     ),
     bannedImportCase(
+        'api application may not import a node built-in',
+        canaryFileIn(apiCollection, 'application'),
+        'node:fs',
+        bannedNodeModule(inLayer('application')),
+    ),
+    bannedImportCase(
         'web application may not import angular',
         canaryFileIn(webCollection, 'application'),
         '@angular/core',
@@ -283,6 +289,12 @@ const purityCases: readonly CanaryCase[] = [
         bannedPackage('drizzle-orm', inLayer('infrastructure', 'web')),
     ),
     bannedImportCase(
+        'web infrastructure may not import the database driver',
+        webInfrastructureFile,
+        'better-sqlite3',
+        bannedPackage('better-sqlite3', inLayer('infrastructure', 'web')),
+    ),
+    bannedImportCase(
         'common may not import angular',
         commonInfrastructureFile,
         '@angular/core',
@@ -293,6 +305,13 @@ const purityCases: readonly CanaryCase[] = [
         commonInfrastructureFile,
         '@nestjs/common',
         bannedPackage('@nestjs/common', inCommonSide),
+    ),
+    bannedImportCase('common may not import drizzle', commonInfrastructureFile, 'drizzle-orm', bannedPackage('drizzle-orm', inCommonSide)),
+    bannedImportCase(
+        'common may not import the database driver',
+        commonInfrastructureFile,
+        'better-sqlite3',
+        bannedPackage('better-sqlite3', inCommonSide),
     ),
     bannedImportCase('common may not import a node built-in', commonInfrastructureFile, 'node:path', bannedNodeModule(inCommonSide)),
     restrictedRouterImportCase('presentation may not import Router', 'Router'),
@@ -342,6 +361,7 @@ const legalCases: readonly LegalCanaryCase[] = [
         from: 'libs/web/collection/a/src/test-setup.ts',
         importText: 'export {};',
     },
+    { name: 'an app may import a library', from: 'apps/web/src/canary.ts', importText: importOf(aliasOf(webCollection, 'presentation')) },
     {
         name: 'web presentation may import RouterLink',
         from: presentationFile,
