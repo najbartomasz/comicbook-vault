@@ -37,11 +37,10 @@ Create the database once, and run the migration again after pulling a new
 one:
 
 ```bash
-mkdir data
 pnpm nx run api:db-migrate
 ```
 
-If `data` already exists, skip `mkdir`. Then start the app:
+Then start the app:
 
 ```bash
 pnpm nx serve web
