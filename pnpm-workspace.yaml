@@ -12,3 +12,10 @@ allowBuilds:
     msgpackr-extract: false
     unrs-resolver: false
     '@nestjs/core': false
+# Patched versions that the parent packages do not accept yet, for high advisories (ADR-0024). Remove each override
+# once its parent asks for the patched version itself: the override would hold back nothing but still be applied.
+overrides:
+    # @fission-ai/openspec pins skills 1.9.1, which asks for tar 7.
+    'skills>tar': ^8.1.5
+    # svgo, under webpack, asks for css-select 6, which asks for domutils 3.
+    'css-select@6>domutils': ^4.1.0
