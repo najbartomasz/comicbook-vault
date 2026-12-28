@@ -66,7 +66,7 @@ export function withModule(appModuleSource: string, className: string, alias: st
         throw new AppModuleNotFoundError(`${APP_MODULE_FILE} has no ${APP_MODULE_CLASS} class with an "imports" array literal in @Module.`);
     }
 
-    const lastImport = sourceFile.statements.filter((statement) => ts.isImportDeclaration(statement)).at(-1);
+    const lastImport = sourceFile.statements.findLast((statement) => ts.isImportDeclaration(statement));
     const importStatement: StringChange = {
         type: ChangeType.Insert,
         index: lastImport === undefined ? 0 : lastImport.getEnd(),
