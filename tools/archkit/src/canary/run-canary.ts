@@ -5,10 +5,11 @@
 // inside the repository (tmp/ is ignored by git) so that node_modules resolve. ESLint runs as a child
 // process because Nx caches the workspace root from the working directory when it is first imported.
 
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { Linter } from 'eslint';
 
 export interface CanaryRequest {
     // The file the import is written into, relative to the fixture workspace root.
@@ -17,7 +18,7 @@ export interface CanaryRequest {
 }
 
 export interface CanaryMessage {
-    readonly ruleId: string | null;
+    readonly ruleId: Linter.LintMessage['ruleId'];
     readonly message: string;
     readonly severity: number;
 }
@@ -30,7 +31,7 @@ interface EslintFileReport {
 interface ProcessResult {
     readonly stdout: string;
     readonly stderr: string;
-    readonly exitCode: number | null;
+    readonly exitCode: ChildProcess['exitCode'];
 }
 
 // Something went wrong in the harness itself, as opposed to the lint finding a boundary violation.
