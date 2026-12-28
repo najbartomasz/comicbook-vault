@@ -5,8 +5,9 @@ context: |
       layers are folders src/<layer>/ with an index.ts. side is web, api or
       common; layer is domain, application, infrastructure or presentation.
       (ADR-0009, ADR-0011)
-    - A web library has at least application and presentation; an api library
-      has at least application and infrastructure. (ADR-0009)
+    - A feature's web library has at least application and presentation; its
+      api library has at least application and infrastructure. The shared
+      scopes core and db have only the layers they need. (ADR-0009)
     - api has no presentation layer; controllers are api infrastructure.
       (ADR-0009)
     - common holds only the contract of a feature and shared domain types.
@@ -49,7 +50,9 @@ context: |
     - Web tests run in real Chromium through Angular's unit-test builder; no
       jsdom. (ADR-0008)
     - Coverage: 100% per layer folder in api and common libraries, 100% in web
-      libraries and apps/api, 80% in apps/web and tools/archkit. (ADR-0016)
+      libraries and apps/api, 80% in apps/web and tools/archkit. The generators
+      write no test target for a web library: add it, with its threshold, in the
+      change that adds the library's first spec. (ADR-0008, ADR-0016)
     - TDD gate: write the test, run it, show the verbatim failing output and
       stop; implement only after the maintainer approves. Silence is not
       approval. A test that passes at once or fails on a compile or import
