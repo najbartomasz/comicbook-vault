@@ -11,8 +11,8 @@ records and test-driven development.
 - pnpm 11, installed [standalone](https://pnpm.io/installation). It switches
   to the version that `packageManager` in `package.json` pins.
 - Git.
-- VS Code extensions: Angular Language Service, ESLint, Prettier, Vitest,
-  Playwright Test and Nx Console.
+- VS Code extensions: install the ones that
+  [`.vscode/extensions.json`](.vscode/extensions.json) recommends.
 - The GitHub CLI (`gh`), logged in with the `repo` and `workflow` scopes.
 - gitleaks, which the pre-commit hook runs to block secrets. It is a system
   tool, not an npm package. Install it from its
