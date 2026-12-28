@@ -75,7 +75,7 @@ jobs:
               with: { fetch-depth: 0 }
             - uses: ./.github/actions/setup
             - run: pnpm exec playwright install chromium
-            - run: pnpm nx run-many -t build test -p api web api-db-schema
+            - run: pnpm nx affected -t build test --exclude='*,!api,!web,!api-db-schema'
     gitleaks:
         runs-on: ubuntu-latest
         permissions: { contents: read, pull-requests: read }
