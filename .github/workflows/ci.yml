@@ -16,6 +16,7 @@ jobs:
               with: { fetch-depth: 0 }
             - uses: ./.github/actions/setup
             - run: pnpm nx format:check
+            - run: pnpm exec markdownlint-cli2
             - run: pnpm nx affected -t lint typecheck test build --parallel=3
     e2e:
         runs-on: ubuntu-latest

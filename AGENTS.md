@@ -13,10 +13,10 @@ globally.
 
 - Targets: `pnpm nx show project <project>` lists a project's targets, such
   as `serve`, `e2e`, `db-generate` and `db-migrate`.
-- Check: `pnpm nx run-many -t lint typecheck test build` and
-  `pnpm nx format:check`. This is the green check before every commit. CI
-  also runs `pnpm nx affected -t e2e` and, for spec changes,
-  `pnpm openspec validate --all --strict`.
+- Check: `pnpm nx run-many -t lint typecheck test build`,
+  `pnpm nx format:check` and `pnpm exec markdownlint-cli2`. This is the green
+  check before every commit. CI also runs `pnpm nx affected -t e2e` and, for
+  spec changes, `pnpm openspec validate --all --strict`.
 - Mutation testing: `pnpm run mutate`.
 - OpenSpec: `pnpm openspec <command>`. The skills it generates say
   `openspec …`, but that is not on the PATH. The script runs the pinned CLI
