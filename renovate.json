@@ -35,6 +35,11 @@
             "matchPackageNames": ["pnpm"],
             "matchDepTypes": ["packageManager"],
             "allowedVersions": "<12.0.0"
+        },
+        {
+            "description": "@angular/compiler-cli and typescript-eslint do not support TypeScript 7 yet.",
+            "matchPackageNames": ["typescript"],
+            "allowedVersions": "<7.0.0"
         }
     ]
 }
