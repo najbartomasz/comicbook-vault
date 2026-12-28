@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { INestApplication } from '@nestjs/common';
+import { Inject, Injectable, Module, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { DATABASE, type Database } from '@cbv/api/db/schema/infrastructure';
 import { sql } from 'drizzle-orm';
@@ -131,5 +131,25 @@ describe('AppModule', () => {
 
         // Then
         expect(() => database.all(sql`SELECT 1`)).toThrow(/not open/);
+    });
+
+    it('gives the database to the module of a feature', async () => {
+        // Given a feature module next to the application module, which imports nothing and asks for the database
+        @Injectable()
+        class FeatureRepository {
+            constructor(@Inject(DATABASE) readonly database: Database) {}
+        }
+
+        @Module({ providers: [FeatureRepository] })
+        class FeatureModule {}
+
+        const testingModuleBuilder = Test.createTestingModule({ imports: [AppModule, FeatureModule] });
+
+        // When the application is put together
+        const testingModule = await testingModuleBuilder.compile();
+
+        // Then the repository of the feature holds the connection of the application
+        expect(testingModule.get(FeatureRepository).database).toBe(testingModule.get<Database>(DATABASE));
+        await testingModule.close();
     });
 });
