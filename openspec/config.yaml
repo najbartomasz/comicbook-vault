@@ -56,7 +56,7 @@ context: |
       error is not red yet. Refactors, configuration and documentation are
       exempt. A commit carries the test and its code. (ADR-0018)
     - Commit scope is <scope>-<feature> or one of the fixed scopes in
-      commitlint.config.ts. (ADR-0002, ADR-0011, ADR-0020)
+      tools/archkit/src/lib/commit-scopes.ts. (ADR-0002, ADR-0011, ADR-0020)
 rules:
     proposal:
         - State the sides affected and whether a contract changes.
