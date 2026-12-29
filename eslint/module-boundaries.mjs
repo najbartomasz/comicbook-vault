@@ -71,6 +71,7 @@ const purityPolicies = [
     // database, and common keeps no framework, no database and no Node.js built-in.
     { from: { element: { captured: { side: 'api' } } }, disallow: { to: { module: { source: '@angular/*' } } } },
     { from: { element: { captured: { side: 'web' } } }, disallow: { to: { module: { source: '@nestjs/*' } } } },
+    { from: { element: { captured: { side: 'web' } } }, disallow: { to: { module: { source: 'nestjs-zod' } } } },
     { from: { element: { captured: { side: 'web' } } }, disallow: { to: { module: { source: 'drizzle-orm' } } } },
     {
         from: { element: { captured: { side: 'web' } } },
@@ -78,6 +79,7 @@ const purityPolicies = [
     },
     { from: { element: { captured: { side: 'common' } } }, disallow: { to: { module: { source: '@angular/*' } } } },
     { from: { element: { captured: { side: 'common' } } }, disallow: { to: { module: { source: '@nestjs/*' } } } },
+    { from: { element: { captured: { side: 'common' } } }, disallow: { to: { module: { source: 'nestjs-zod' } } } },
     { from: { element: { captured: { side: 'common' } } }, disallow: { to: { module: { source: 'drizzle-orm' } } } },
     { from: { element: { captured: { side: 'common' } } }, disallow: { to: { module: { source: 'better-sqlite3' } } } },
     { from: { element: { captured: { side: 'common' } } }, disallow: { to: { module: { origin: 'core' } } } },
@@ -93,8 +95,6 @@ export const createBoundaryConfig = ({ rootPath, featureConstraints: constraints
         settings: {
             'boundaries/root-path': rootPath,
             'boundaries/include': ['libs/*/*/*/src/**'],
-            // The Vitest setup file Nx puts directly under src/ in a web lib belongs to no layer.
-            'boundaries/ignore': ['libs/*/*/*/src/test-setup.ts'],
             'boundaries/elements': layers.map((type) => ({ type, pattern: `libs/*/*/*/src/${type}`, capture })),
             'boundaries/files': [specFiles],
             'import/resolver': { typescript: { project: path.join(rootPath, 'tsconfig.base.json') } },
