@@ -30,8 +30,8 @@ globally.
   `presentation`.
 - A feature never imports another feature, only itself and the shared scopes
   `core` and `db`. A screen of several features is a page in `apps/web`.
-- Lint enforces the boundaries. The rules are in ADR-0011 to ADR-0018, and
-  `openspec/config.yaml` has them as checkable constraints.
+- Lint enforces the boundaries. The rules are in ADR-0011 to ADR-0018. Read the
+  ones that a change touches before planning or coding it.
 
 ## Adding a feature
 
@@ -50,7 +50,8 @@ globally.
 
 ## The TDD gate
 
-Each behavioural change is a test task, then an implementation task.
+Each behavioural change is a test task, then an implementation task
+(ADR-0007).
 
 - The agent writes the test, runs it, shows the verbatim failing output and
   stops. Code starts only after the maintainer approves. Silence is not
@@ -67,12 +68,11 @@ Each behavioural change is a test task, then an implementation task.
 Follow `docs/adr/0002-commit-messages.md`:
 
 - The header is `type(scope)!: description`, where `!` marks a breaking
-  change and needs a `BREAKING CHANGE` footer. The type is one of `feat`,
-  `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`
-  and `revert`. The scope is required. The description has at most 50
-  characters, in the imperative, lower-case and without a period.
-- The body is required. It says what changed and why, and it is wrapped at
-  72 columns.
+  change and needs a `BREAKING CHANGE` footer. The scope is required. The
+  description is in the imperative, lower-case and without a period.
+- The body is required. It says what changed and why.
+- `.gitmessage` shows the types and length limits, and commitlint enforces
+  them.
 - Footers are `Refs: ADR-NNNN`, which names an ADR that already exists, and
   `BREAKING CHANGE: …`. Add another only when a tool reads it.
 - The scope is one of the fixed scopes in `commitlint.config.ts`, or a
@@ -160,6 +160,10 @@ Decisions live in `docs/adr/`, and the rules for writing them are in
 Accepted ADRs are never rewritten. The only edits are the status line when a
 new ADR supersedes them, a link to a new ADR that changes a part of them, and
 editorial edits, which the pull request names as such.
+Where this file or `openspec/config.yaml` disagrees with an accepted ADR, the
+ADR wins: report the difference. A new ADR updates both files in the same
+change where they name or repeat its decision. Do not copy a rule from an ADR
+into `openspec/config.yaml`; name the ADR.
 Create every ADR with `tools/new-adr.mjs`. A proposed ADR may be edited by
 hand until it is accepted.
 
