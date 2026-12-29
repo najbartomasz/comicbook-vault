@@ -64,10 +64,13 @@ describe('findInconsistencies', () => {
     });
 
     it('reports a feature tag that has no entry in the feature constraints', () => {
+        // Given
         const featureConstraints = [{ sourceTag: 'feature:collection-a' }];
 
+        // When
         const problems = findInconsistencies(workspaceOf(consistentLibraries, { featureConstraints }));
 
+        // Then
         expect(problems).toEqual(['feature:core-types has no entry in eslint/feature-constraints.json']);
     });
 
@@ -86,10 +89,13 @@ describe('findInconsistencies', () => {
         ],
         ['has no feature tag', ['side:web', 'scope:collection'], 'must have exactly one "feature:" tag, found 0'],
     ])('reports a library that %s', (_description, tags, expectedProblem) => {
+        // Given
         const libraries = replacing(webFeature, libraryAt(webFeature.root, webFeature.sourceFolders, tags));
 
+        // When
         const problems = findInconsistencies(workspaceOf(libraries));
 
+        // Then
         expect(problems).toContainEqual(`${webFeature.root} ${expectedProblem}`);
     });
 
@@ -99,37 +105,48 @@ describe('findInconsistencies', () => {
         ['application in a common library', commonCoreTypes, 'application', 'common'],
         ['a folder that is not a layer', webFeature, 'utils', 'web'],
     ])('reports %s', (_description, library, folder, side) => {
+        // Given
         const libraries = replacing(library, libraryAt(library.root, [...library.sourceFolders, folder]));
 
+        // When
         const problems = findInconsistencies(workspaceOf(libraries));
 
+        // Then
         expect(problems).toContainEqual(`${library.root}/src/${folder} is not a folder allowed on the ${side} side`);
     });
 
     it('allows a testing folder and domain in the common core', () => {
+        // Given
         const libraries = replacing(commonCoreTypes, libraryAt(commonCoreTypes.root, ['domain', 'testing']));
 
+        // When, Then
         expect(findInconsistencies(workspaceOf(libraries))).toEqual([]);
     });
 
     it('reports a layer folder that has no alias', () => {
+        // Given
         const aliases = Object.fromEntries(
             Object.entries(workspaceOf(consistentLibraries).aliases).filter(([alias]) => alias !== aliasOf(webFeature, 'domain')),
         );
 
+        // When
         const problems = findInconsistencies(workspaceOf(consistentLibraries, { aliases }));
 
+        // Then
         expect(problems).toEqual([`${webFeature.root}/src/domain has no alias @cbv/web/collection/a/domain`]);
     });
 
     it('reports an alias that points at a file that does not exist', () => {
+        // Given
         const aliases = {
             ...workspaceOf(consistentLibraries).aliases,
             '@cbv/web/gone/x/domain': ['./libs/web/gone/x/src/domain/index.ts'],
         };
 
+        // When
         const problems = findInconsistencies(workspaceOf(consistentLibraries, { aliases }));
 
+        // Then
         expect(problems).toEqual(['alias @cbv/web/gone/x/domain points at ./libs/web/gone/x/src/domain/index.ts, which does not exist']);
     });
 });

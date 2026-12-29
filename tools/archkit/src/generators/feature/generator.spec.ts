@@ -18,6 +18,7 @@ describe('feature generator validation', () => {
     });
 
     it('rejects a web feature without application', async () => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'core',
             name: 'my-feature',
@@ -25,12 +26,14 @@ describe('feature generator validation', () => {
             layers: ['presentation'],
         };
 
+        // When, Then
         await expect(featureGenerator(tree, options)).rejects.toThrow(
             'A web feature must include both "application" and "presentation" layers',
         );
     });
 
     it('rejects a web feature without presentation', async () => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'core',
             name: 'my-feature',
@@ -38,12 +41,14 @@ describe('feature generator validation', () => {
             layers: ['application'],
         };
 
+        // When, Then
         await expect(featureGenerator(tree, options)).rejects.toThrow(
             'A web feature must include both "application" and "presentation" layers',
         );
     });
 
     it('rejects an api feature without application', async () => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'core',
             name: 'my-feature',
@@ -51,12 +56,14 @@ describe('feature generator validation', () => {
             layers: ['infrastructure'],
         };
 
+        // When, Then
         await expect(featureGenerator(tree, options)).rejects.toThrow(
             'An api feature must include both "application" and "infrastructure" layers',
         );
     });
 
     it('rejects an api feature without infrastructure', async () => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'core',
             name: 'my-feature',
@@ -64,12 +71,14 @@ describe('feature generator validation', () => {
             layers: ['application'],
         };
 
+        // When, Then
         await expect(featureGenerator(tree, options)).rejects.toThrow(
             'An api feature must include both "application" and "infrastructure" layers',
         );
     });
 
     it('rejects presentation on the api side', async () => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'core',
             name: 'my-feature',
@@ -77,10 +86,12 @@ describe('feature generator validation', () => {
             layers: ['domain', 'application', 'infrastructure', 'presentation'],
         };
 
+        // When, Then
         await expect(featureGenerator(tree, options)).rejects.toThrow('Presentation layer cannot be on the api side');
     });
 
     it('rejects a duplicate feature name', async () => {
+        // Given
         // Create an existing project with the same feature tag
         addProjectConfiguration(tree, 'existing-project', {
             root: 'libs/web/core/existing',
@@ -94,6 +105,7 @@ describe('feature generator validation', () => {
             layers: ['application', 'presentation'],
         };
 
+        // When, Then
         await expect(featureGenerator(tree, options)).rejects.toThrow('A feature with tag "feature:core-my-feature" already exists');
     });
 
@@ -102,6 +114,7 @@ describe('feature generator validation', () => {
         ['underscores', 'my_feature'],
         ['starting with a hyphen', '-my-feature'],
     ])('rejects a non-kebab-case name with %s', async (_description, invalidName) => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'core',
             name: invalidName,
@@ -109,10 +122,12 @@ describe('feature generator validation', () => {
             layers: ['application', 'presentation'],
         };
 
+        // When, Then
         await expect(featureGenerator(tree, options)).rejects.toThrow('must be in kebab-case');
     });
 
     it('rejects a non-kebab-case scope', async () => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'MyScope',
             name: 'my-feature',
@@ -120,6 +135,7 @@ describe('feature generator validation', () => {
             layers: ['application', 'presentation'],
         };
 
+        // When, Then
         await expect(featureGenerator(tree, options)).rejects.toThrow('must be in kebab-case');
     });
 });
@@ -177,6 +193,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
     });
 
     it('creates web and api libraries for side=both with all layers', async () => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'collection',
             name: 'test-feature',
@@ -184,8 +201,10 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             layers: ['domain', 'application', 'infrastructure', 'presentation'],
         };
 
+        // When
         await featureGenerator(tree, options);
 
+        // Then
         // Web library should exist
         const webProject = readProjectConfiguration(tree, 'web-collection-test-feature');
         expect(webProject.root).toBe('libs/web/collection/test-feature');
@@ -276,6 +295,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
     });
 
     it('puts a contract stub with a comment and no statements in the common library', async () => {
+        // When
         await featureGenerator(tree, {
             scope: 'collection',
             name: 'test-feature',
@@ -283,6 +303,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             layers: ['application', 'infrastructure', 'presentation'],
         });
 
+        // Then
         const contract = tree.read('libs/common/collection/test-feature/src/infrastructure/test-feature.contract.ts', 'utf8');
         expect(contract).toMatch(/^\/\/ /);
         expect(contract).toContain('export {};');
@@ -290,6 +311,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
     });
 
     it('extends the common overlay and runs the common tests in the node environment', async () => {
+        // When
         await featureGenerator(tree, {
             scope: 'collection',
             name: 'test-feature',
@@ -297,6 +319,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             layers: ['application', 'infrastructure', 'presentation'],
         });
 
+        // Then
         const commonTsconfig = readJson(tree, 'libs/common/collection/test-feature/tsconfig.json');
         expect(commonTsconfig.extends).toBe('../../../../tsconfig.common.json');
         expect(commonTsconfig.compilerOptions?.module).toBeUndefined();
@@ -311,8 +334,10 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         ['web' as const, ['application', 'presentation'] as const],
         ['api' as const, ['application', 'infrastructure'] as const],
     ])('creates no common library for a one-sided feature on the %s side', async (side, layers) => {
+        // When
         await featureGenerator(tree, { scope: 'collection', name: 'test-feature', side, layers: [...layers] });
 
+        // Then
         expect(tree.exists('libs/common')).toBe(false);
         const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions
             .paths;
@@ -320,6 +345,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
     });
 
     it('sets correct tsconfig extends for each side', async () => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'collection',
             name: 'test-feature',
@@ -327,8 +353,10 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             layers: ['domain', 'application', 'infrastructure', 'presentation'],
         };
 
+        // When
         await featureGenerator(tree, options);
 
+        // Then
         const webTsconfig = readJson(tree, 'libs/web/collection/test-feature/tsconfig.json');
         expect(webTsconfig.extends).toBe('../../../../tsconfig.web.json');
 
@@ -337,6 +365,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
     });
 
     it('does not create eslint.config.mjs in generated projects', async () => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'collection',
             name: 'test-feature',
@@ -344,13 +373,16 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             layers: ['application', 'infrastructure', 'presentation'],
         };
 
+        // When
         await featureGenerator(tree, options);
 
+        // Then
         expect(tree.exists('libs/web/collection/test-feature/eslint.config.mjs')).toBe(false);
         expect(tree.exists('libs/api/collection/test-feature/eslint.config.mjs')).toBe(false);
     });
 
     it('does not set skipLibCheck in web project tsconfig', async () => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'collection',
             name: 'test-feature',
@@ -358,13 +390,16 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             layers: ['application', 'presentation'],
         };
 
+        // When
         await featureGenerator(tree, options);
 
+        // Then
         const webTsconfig = readJson(tree, 'libs/web/collection/test-feature/tsconfig.json');
         expect(webTsconfig.compilerOptions?.skipLibCheck).toBeUndefined();
     });
 
     it('does not import unplugin-swc in the api Vitest config', async () => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'collection',
             name: 'test-feature',
@@ -372,13 +407,16 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             layers: ['application', 'infrastructure'],
         };
 
+        // When
         await featureGenerator(tree, options);
 
+        // Then
         const vitestConfig = tree.read('libs/api/collection/test-feature/vitest.config.mts', 'utf8');
         expect(vitestConfig).not.toContain('unplugin-swc');
     });
 
     it('gives the api Vitest config the node environment, no globals and spec files only', async () => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'collection',
             name: 'test-feature',
@@ -386,8 +424,10 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             layers: ['application', 'infrastructure'],
         };
 
+        // When
         await featureGenerator(tree, options);
 
+        // Then
         const vitestConfig = tree.read('libs/api/collection/test-feature/vitest.config.mts', 'utf8');
         expect(vitestConfig).toContain("environment: 'node'");
         expect(vitestConfig).toContain('globals: false');
@@ -456,6 +496,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         });
 
         it('gives the common library the infrastructure threshold only, and the api library none for presentation', async () => {
+            // When
             await featureGenerator(tree, {
                 scope: 'collection',
                 name: 'test-feature',
@@ -463,6 +504,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
                 layers: ['domain', 'application', 'infrastructure', 'presentation'],
             });
 
+            // Then
             const commonConfig = await loadVitestConfig(tree, 'libs/common/collection/test-feature');
             expect(Object.keys(commonConfig.coverage?.thresholds ?? {})).toEqual(['src/infrastructure/**']);
             expect(commonConfig.coverage?.thresholds?.['src/infrastructure/**']).toEqual(fullCoverage);
@@ -477,6 +519,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         });
 
         it('switches coverage on in the test target of the api and common libraries', async () => {
+            // When
             await featureGenerator(tree, {
                 scope: 'collection',
                 name: 'test-feature',
@@ -484,6 +527,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
                 layers: ['application', 'infrastructure', 'presentation'],
             });
 
+            // Then
             expect(readProjectConfiguration(tree, 'api-collection-test-feature').targets?.['test']).toEqual({
                 options: { args: '--coverage' },
             });
@@ -515,8 +559,10 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         });
 
         it('keeps one entry when the file already has the entry of the feature', async () => {
+            // Given
             tree.write(constraintFile, JSON.stringify([constraintOf('collection-test-feature')]));
 
+            // When
             await featureGenerator(tree, {
                 scope: 'collection',
                 name: 'test-feature',
@@ -524,10 +570,12 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
                 layers: ['application', 'presentation'],
             });
 
+            // Then
             expect(readJson(tree, constraintFile)).toEqual([constraintOf('collection-test-feature')]);
         });
 
         it('creates the file when there is none', async () => {
+            // When
             await featureGenerator(tree, {
                 scope: 'collection',
                 name: 'test-feature',
@@ -535,12 +583,15 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
                 layers: ['application', 'infrastructure'],
             });
 
+            // Then
             expect(readJson(tree, constraintFile)).toEqual([constraintOf('collection-test-feature')]);
         });
 
         it('adds nothing when the generator rejects the feature', async () => {
+            // Given
             tree.write(constraintFile, JSON.stringify([constraintOf('core-ui')]));
 
+            // When, Then
             await expect(
                 featureGenerator(tree, { scope: 'collection', name: 'test-feature', side: 'web', layers: ['presentation'] }),
             ).rejects.toThrow();
@@ -596,6 +647,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         });
 
         it('creates the page and the route for a feature on both sides', async () => {
+            // When
             await featureGenerator(tree, {
                 scope: 'collection',
                 name: 'test-feature',
@@ -603,13 +655,16 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
                 layers: ['application', 'infrastructure', 'presentation'],
             });
 
+            // Then
             expect(tree.exists(pageFile)).toBe(true);
             expect(countOccurrences(tree.read(routesFile, 'utf8'), routeOfFeature)).toBe(1);
         });
 
         it('creates no page and leaves the routes alone for a feature on the api side', async () => {
+            // Given
             const routesBefore = tree.read(routesFile, 'utf8');
 
+            // When
             await featureGenerator(tree, {
                 scope: 'collection',
                 name: 'test-feature',
@@ -617,6 +672,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
                 layers: ['application', 'infrastructure'],
             });
 
+            // Then
             expect(tree.exists(pageFile)).toBe(false);
             expect(withoutWhitespace(tree.read(routesFile, 'utf8'))).toBe(withoutWhitespace(routesBefore));
         });
@@ -726,6 +782,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         });
 
         it('registers the module of a feature on both sides', async () => {
+            // When
             await featureGenerator(tree, {
                 scope: 'collection',
                 name: 'test-feature',
@@ -733,11 +790,13 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
                 layers: ['application', 'infrastructure', 'presentation'],
             });
 
+            // Then
             expect(tree.exists(moduleFile)).toBe(true);
             expect(countOccurrences(tree.read(appModuleFile, 'utf8'), /TestFeatureModule\s*\]/g)).toBe(1);
         });
 
         it('creates no module and leaves AppModule alone for a feature on the web side', async () => {
+            // When
             await featureGenerator(tree, {
                 scope: 'collection',
                 name: 'test-feature',
@@ -745,6 +804,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
                 layers: ['application', 'presentation'],
             });
 
+            // Then
             // The file is formatted on the way out, so it is checked for the module, not byte for byte
             expect(tree.exists(moduleFile)).toBe(false);
             expect(tree.read(appModuleFile, 'utf8')).not.toContain('TestFeatureModule');
@@ -752,6 +812,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
     });
 
     it('adds typecheck target to generated projects', async () => {
+        // Given
         const options: FeatureGeneratorSchema = {
             scope: 'collection',
             name: 'test-feature',
@@ -759,8 +820,10 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             layers: ['application', 'infrastructure', 'presentation'],
         };
 
+        // When
         await featureGenerator(tree, options);
 
+        // Then
         const webProject = readProjectConfiguration(tree, 'web-collection-test-feature');
         expect(webProject.targets?.['typecheck']).toBeDefined();
 
@@ -805,16 +868,21 @@ describe('feature generator in a workspace with the real tsconfig files', { time
     });
 
     it('gives a web library the cbv selector prefix', async () => {
+        // When
         await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
 
+        // Then
         expect(readJson(tree, 'libs/web/core/test-feature/project.json').prefix).toBe('cbv');
     });
 
     it('gives a web tsconfig the compiler options of the hand-made web library', async () => {
+        // Given
         const handMade = JSON.parse(copyOfRoot('libs/web/core/ui/tsconfig.json'));
 
+        // When
         await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
 
+        // Then
         const webTsconfig = readJson(tree, 'libs/web/core/test-feature/tsconfig.json');
         expect(webTsconfig.compilerOptions).toEqual(handMade.compilerOptions);
         expect(webTsconfig.angularCompilerOptions).toEqual(handMade.angularCompilerOptions);
@@ -837,9 +905,11 @@ describe('feature generator in a workspace with the real tsconfig files', { time
     });
 
     it('gives each library the tsconfig.lib.json of the hand-made libraries, which typechecks', async () => {
+        // Given
         const handMadeWeb = JSON.parse(copyOfRoot('libs/web/core/ui/tsconfig.lib.json'));
         const handMadeApi = JSON.parse(copyOfRoot('libs/api/db/schema/tsconfig.lib.json'));
 
+        // When
         await featureGenerator(tree, {
             scope: 'core',
             name: 'test-feature',
@@ -847,6 +917,7 @@ describe('feature generator in a workspace with the real tsconfig files', { time
             layers: ['application', 'infrastructure', 'presentation'],
         });
 
+        // Then
         expect(readJson(tree, 'libs/web/core/test-feature/tsconfig.lib.json')).toEqual(handMadeWeb);
         expect(readJson(tree, 'libs/api/core/test-feature/tsconfig.lib.json')).toEqual(handMadeApi);
     });
@@ -884,6 +955,7 @@ describe('feature generator in a workspace with the real tsconfig files', { time
     });
 
     it('keeps src/testing out of the library tsconfig of every generated library, so helpers never reach a build', async () => {
+        // When
         await featureGenerator(tree, {
             scope: 'core',
             name: 'test-feature',
@@ -891,21 +963,26 @@ describe('feature generator in a workspace with the real tsconfig files', { time
             layers: ['application', 'infrastructure', 'presentation'],
         });
 
+        // Then
         for (const root of ['libs/web/core/test-feature', 'libs/api/core/test-feature', 'libs/common/core/test-feature']) {
             expect(readJson(tree, `${root}/tsconfig.lib.json`).exclude).toContain('src/testing/**');
         }
     });
 
     it('references the spec tsconfig from the web tsconfig, as the app does, so that lint finds the specs', async () => {
+        // When
         await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
 
+        // Then
         const webTsconfig = readJson(tree, 'libs/web/core/test-feature/tsconfig.json');
         expect(webTsconfig.references).toEqual([{ path: './tsconfig.lib.json' }, { path: './tsconfig.spec.json' }]);
     });
 
     it('gives a web library a spec tsconfig like the app and no Vite test files', async () => {
+        // When
         await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
 
+        // Then
         expect(readJson(tree, 'libs/web/core/test-feature/tsconfig.spec.json')).toEqual({
             extends: './tsconfig.json',
             include: ['src/**/*.ts'],
@@ -915,15 +992,19 @@ describe('feature generator in a workspace with the real tsconfig files', { time
     });
 
     it('adds no module override to an api tsconfig', async () => {
+        // When
         await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'api', layers: ['application', 'infrastructure'] });
 
+        // Then
         const apiTsconfig = readJson(tree, 'libs/api/core/test-feature/tsconfig.json');
         expect(apiTsconfig.compilerOptions?.module).toBeUndefined();
     });
 
     it('keeps the aliases that already exist in tsconfig.base.json', async () => {
+        // When
         await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
 
+        // Then
         const aliases = readJson<{ compilerOptions: { paths: Record<string, string[]> } }>(tree, 'tsconfig.base.json').compilerOptions
             .paths;
         expect(aliases['@cbv/archkit']).toEqual(['./tools/archkit/src/index.ts']);
@@ -931,13 +1012,16 @@ describe('feature generator in a workspace with the real tsconfig files', { time
     });
 
     it('creates only the web library for side=web', async () => {
+        // When
         await featureGenerator(tree, { scope: 'core', name: 'test-feature', side: 'web', layers: ['application', 'presentation'] });
 
+        // Then
         expect(tree.exists('libs/web/core/test-feature/project.json')).toBe(true);
         expect(tree.exists('libs/api/core/test-feature')).toBe(false);
     });
 
     it('creates only the api library, with its layers and aliases, for side=api', async () => {
+        // When
         await featureGenerator(tree, {
             scope: 'core',
             name: 'test-feature',
@@ -945,6 +1029,7 @@ describe('feature generator in a workspace with the real tsconfig files', { time
             layers: ['domain', 'application', 'infrastructure'],
         });
 
+        // Then
         expect(readProjectConfiguration(tree, 'api-core-test-feature').tags).toEqual([
             'side:api',
             'scope:core',

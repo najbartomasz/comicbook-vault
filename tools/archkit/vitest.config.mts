@@ -17,7 +17,9 @@ export default defineConfig({
             exclude: ['**/*.spec.ts'],
             reporter: ['text-summary', 'lcov'],
             reportsDirectory: '../../coverage/tools/archkit',
-            thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 },
+            // Below 100 because the generators and the canary harness guard against files that Nx always writes and
+            // child processes that fail; no test provokes those cases. Most of them are branches.
+            thresholds: { lines: 95, branches: 80, functions: 95, statements: 95 },
         },
     },
 });

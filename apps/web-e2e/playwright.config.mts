@@ -1,4 +1,5 @@
-import { mkdtempSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { nxE2EPreset } from '@nx/playwright/preset';
@@ -9,8 +10,18 @@ const apiPort = '3100';
 const webPort = '4300';
 const isCI = Boolean(process.env['CI']);
 
+// Only a name: the migration creates the folder. Nx loads this file too, to find the e2e targets, and must leave nothing behind.
+const createDataFolderName = (): string => {
+    const folder = path.join(tmpdir(), `cbv-e2e-${randomUUID()}`);
+    // The servers have stopped by the time the process exits, so nothing holds the database open.
+    process.on('exit', () => {
+        rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+    });
+    return folder;
+};
+
 // Set on process.env, so the worker processes that reload this file keep using the same folder.
-const dataFolder = (process.env['E2E_DATA_DIR'] ??= mkdtempSync(path.join(tmpdir(), 'cbv-e2e-')));
+const dataFolder = (process.env['E2E_DATA_DIR'] ??= createDataFolderName());
 
 const preset = nxE2EPreset(import.meta.dirname, { testDir: './src', openHtmlReport: 'never' });
 

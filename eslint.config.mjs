@@ -71,6 +71,7 @@ export default [
         ...config,
         files: ['apps/web/**/*.html', 'libs/web/**/*.html'],
     })),
+    // Plain JavaScript files are in no tsconfig, so the rules that need types cannot run on them.
     {
         ...tseslint.configs.disableTypeChecked,
         files: ['**/*.{js,mjs,cjs}'],
