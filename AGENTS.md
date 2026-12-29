@@ -30,8 +30,8 @@ globally.
   `presentation`.
 - A feature never imports another feature, only itself and the shared scopes
   `core` and `db`. A screen of several features is a page in `apps/web`.
-- Lint enforces the boundaries. The rules are in ADR-0007 and ADR-0009 to
-  ADR-0015, and `openspec/config.yaml` has them as checkable constraints.
+- Lint enforces the boundaries. The rules are in ADR-0011 to ADR-0018, and
+  `openspec/config.yaml` has them as checkable constraints.
 
 ## Adding a feature
 
@@ -64,7 +64,7 @@ Each behavioural change is a test task, then an implementation task.
 
 ## Commits and pull requests
 
-Follow `docs/adr/0002-commit-message-convention.md`:
+Follow `docs/adr/0002-commit-messages.md`:
 
 - The header is `type(scope)!: description`, where `!` marks a breaking
   change and needs a `BREAKING CHANGE` footer. The type is one of `feat`,
@@ -73,8 +73,8 @@ Follow `docs/adr/0002-commit-message-convention.md`:
   characters, in the imperative, lower-case and without a period.
 - The body is required. It says what changed and why, and it is wrapped at
   72 columns.
-- Footers are only `Refs: ADR-NNNN`, which names an ADR that already
-  exists, and `BREAKING CHANGE: …`.
+- Footers are `Refs: ADR-NNNN`, which names an ADR that already exists, and
+  `BREAKING CHANGE: …`. Add another only when a tool reads it.
 - The scope is one of the fixed scopes in `commitlint.config.ts`, or a
   `<scope>-<feature>` for a library under `libs/`.
 - Never commit with a one-line `-m`. Run
@@ -138,7 +138,7 @@ maintainer:
 
 - The Nx group is labelled `needs-nx-migrate` and never merges itself. Follow
   ADR-0024.
-- A new dependency version must satisfy the release age policy of ADR-0025.
+- A new dependency version must satisfy the waiting time of ADR-0024.
 - After a `.node-version` bump, reinstall Node with nvm, then run
   `pnpm install`.
 
@@ -156,9 +156,10 @@ global install and works on every system.
 ## Decisions
 
 Decisions live in `docs/adr/`, and the rules for writing them are in
-`docs/adr/0028-architecture-decision-records-with-editorial-edits.md`.
-Accepted ADRs are never edited, except for the status line when a new ADR
-supersedes them and for editorial edits, each in a commit of its own.
+`docs/adr/0001-decision-records.md`.
+Accepted ADRs are never rewritten. The only edits are the status line when a
+new ADR supersedes them, a link to a new ADR that changes a part of them, and
+editorial edits, which the pull request names as such.
 Create every ADR with `tools/new-adr.mjs`. A proposed ADR may be edited by
 hand until it is accepted.
 
@@ -167,4 +168,5 @@ hand until it is accepted.
 - Commit secrets.
 - Commit files under `data/`.
 - Skip the hooks with `--no-verify`.
-- Edit an accepted ADR beyond the status line and editorial edits.
+- Edit an accepted ADR beyond the status line, a link to a later ADR and
+  editorial edits.
