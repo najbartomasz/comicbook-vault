@@ -175,6 +175,13 @@ const layerCases: readonly CanaryCase[] = [
         expectRule: unknownFileRule,
         expectMessageIncludes: 'File does not match any file pattern and does not belong to any known element',
     },
+    {
+        name: 'a test setup file directly under src is reported',
+        from: 'libs/web/collection/a/src/test-setup.ts',
+        importText: 'export {};',
+        expectRule: unknownFileRule,
+        expectMessageIncludes: 'File does not match any file pattern and does not belong to any known element',
+    },
 ];
 
 // Where a ban applies, as the boundaries plugin describes it in its messages: the layer, or a side for a
@@ -305,6 +312,12 @@ const purityCases: readonly CanaryCase[] = [
         bannedPackage('@nestjs/common', inSide('web')),
     ),
     bannedImportCase(
+        'web infrastructure may not import nestjs-zod',
+        webInfrastructureFile,
+        'nestjs-zod',
+        bannedPackage('nestjs-zod', inSide('web')),
+    ),
+    bannedImportCase(
         'web infrastructure may not import drizzle',
         webInfrastructureFile,
         'drizzle-orm',
@@ -327,6 +340,12 @@ const purityCases: readonly CanaryCase[] = [
         commonInfrastructureFile,
         '@nestjs/common',
         bannedPackage('@nestjs/common', inSide('common')),
+    ),
+    bannedImportCase(
+        'common may not import nestjs-zod',
+        commonInfrastructureFile,
+        'nestjs-zod',
+        bannedPackage('nestjs-zod', inSide('common')),
     ),
     bannedImportCase(
         'common may not import drizzle',
@@ -383,11 +402,6 @@ const legalCases: readonly LegalCanaryCase[] = [
         from: canaryFileIn(webCollection, layer),
         importText: importOf(aliasOf(commonCoreTypes, 'domain')),
     })),
-    {
-        name: 'the Vitest setup file sits outside every layer folder without being reported',
-        from: 'libs/web/collection/a/src/test-setup.ts',
-        importText: 'export {};',
-    },
     { name: 'an app may import a library', from: 'apps/web/src/canary.ts', importText: importOf(aliasOf(webCollection, 'presentation')) },
     {
         name: 'web presentation may import RouterLink',
