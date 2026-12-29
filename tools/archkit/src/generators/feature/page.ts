@@ -23,7 +23,7 @@ export function pageFileName(scope: string, feature: string): string {
 // An empty composition page. The template is empty on purpose: what a page binds comes with the feature's own work.
 export function pageSource(scope: string, feature: string): string {
     return [
-        `// A page holds no logic: under the "pages bind only" rule it only binds the components of the ${scope}-${feature} feature.`,
+        `// A page holds no logic: it puts the components of the ${scope}-${feature} feature together and navigates (ADR-0011).`,
         "import { ChangeDetectionStrategy, Component } from '@angular/core';",
         '',
         '@Component({',

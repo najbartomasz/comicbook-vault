@@ -554,7 +554,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         const routeOfFeature = /path:\s*'test-feature'/g;
         const lazyImportOfPage = /loadComponent:\s*\(\)\s*=>\s*import\('\.\/pages\/collection-test-feature\.page'\)/g;
 
-        it('creates a standalone OnPush page with no logic, a default export, and a comment about the pages-bind-only rule', async () => {
+        it('creates a standalone OnPush page with no logic, a default export, and a comment that names the ADR about pages', async () => {
             // Given a feature with web presentation
             // When it is generated
             await featureGenerator(tree, {
@@ -570,8 +570,8 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             expect(page).toMatch(/export default class CollectionTestFeaturePage\s*\{\s*\}/);
             expect(page).toContain('@Component(');
             expect(page).toContain('changeDetection: ChangeDetectionStrategy.OnPush');
-            // And it says where the rule that keeps it empty comes from
-            expect(page).toMatch(/^\/\/ .*pages bind only/m);
+            // And it says which decision keeps it free of logic
+            expect(page).toMatch(/^\/\/ .*ADR-0011/m);
         });
 
         it('inserts one lazy route to the page and keeps the routes that were there', async () => {
@@ -683,6 +683,16 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             const spec = tree.read(`${moduleFolder}/test-feature.module.spec.ts`, 'utf8');
             expect(spec).toContain('Test.createTestingModule');
             expect(spec).toContain('TestFeatureModule');
+        });
+
+        it('labels the blocks of the module spec with Given, When and Then', async () => {
+            // Given a feature with api infrastructure
+            // When it is generated
+            await featureGenerator(tree, apiOptions);
+
+            // Then its module spec has each label once, in order
+            const spec = tree.read(`${moduleFolder}/test-feature.module.spec.ts`, 'utf8') ?? '';
+            expect(spec.match(/\/\/ (?:Given|When|Then)\b/g)).toEqual(['// Given', '// When', '// Then']);
         });
 
         it('imports the module in AppModule once, with its import statement, and keeps what was there', async () => {
@@ -839,6 +849,38 @@ describe('feature generator in a workspace with the real tsconfig files', { time
 
         expect(readJson(tree, 'libs/web/core/test-feature/tsconfig.lib.json')).toEqual(handMadeWeb);
         expect(readJson(tree, 'libs/api/core/test-feature/tsconfig.lib.json')).toEqual(handMadeApi);
+    });
+
+    it('gives the api and common libraries the spec tsconfig of the hand-made api library, without the Vitest globals', async () => {
+        // Given the spec tsconfig of the hand-made api library
+        const handMade = JSON.parse(copyOfRoot('libs/api/db/schema/tsconfig.spec.json'));
+
+        // When a feature is generated on both sides
+        await featureGenerator(tree, {
+            scope: 'core',
+            name: 'test-feature',
+            side: 'both',
+            layers: ['application', 'infrastructure', 'presentation'],
+        });
+
+        // Then both Node.js libraries have the same one, so a spec that forgets an import fails the typecheck
+        expect.soft(readJson(tree, 'libs/api/core/test-feature/tsconfig.spec.json')).toEqual(handMade);
+        expect.soft(readJson(tree, 'libs/common/core/test-feature/tsconfig.spec.json')).toEqual(handMade);
+    });
+
+    it('leaves no README.md of Nx in a generated library', async () => {
+        // Given a feature on both sides, which has a web, an api and a common library
+        // When it is generated
+        await featureGenerator(tree, {
+            scope: 'core',
+            name: 'test-feature',
+            side: 'both',
+            layers: ['application', 'infrastructure', 'presentation'],
+        });
+
+        // Then none of the three has a README.md
+        const readmeFiles = ['web', 'api', 'common'].map((side) => `libs/${side}/core/test-feature/README.md`);
+        expect(readmeFiles.filter((readmeFile) => tree.exists(readmeFile))).toEqual([]);
     });
 
     it('keeps src/testing out of the library tsconfig of every generated library, so helpers never reach a build', async () => {
