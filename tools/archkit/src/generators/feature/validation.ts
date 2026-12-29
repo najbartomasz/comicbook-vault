@@ -26,7 +26,7 @@ function validateWebLayers(allLayers: Layer[]): void {
     if (!allLayers.includes('application') || !allLayers.includes('presentation')) {
         throw new Error(
             'A web feature must include both "application" and "presentation" layers. ' +
-                'Pages and smart components live in presentation; use cases live in application.',
+                'Components live in presentation; use cases live in application. Pages live in apps/web.',
         );
     }
 }

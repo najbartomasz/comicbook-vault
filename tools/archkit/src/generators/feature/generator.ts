@@ -43,9 +43,10 @@ function getTsconfigOverlay(side: SideType): string {
 }
 
 function deleteGeneratedScaffold(tree: Tree, projectRoot: string): void {
-    // Delete the default src/index.ts and src/lib/ that Nx generates
+    // Delete the default src/index.ts, src/lib/ and README.md that Nx generates
     const indexPath = joinPathFragments(projectRoot, 'src', 'index.ts');
     const libraryPath = joinPathFragments(projectRoot, 'src', 'lib');
+    const readmePath = joinPathFragments(projectRoot, 'README.md');
 
     // Nx also adds an alias for src/index.ts; it would point at the deleted file
     updateJson<TsconfigBase>(tree, 'tsconfig.base.json', (json) => {
@@ -61,6 +62,10 @@ function deleteGeneratedScaffold(tree: Tree, projectRoot: string): void {
 
     if (tree.exists(libraryPath)) {
         tree.delete(libraryPath);
+    }
+
+    if (tree.exists(readmePath)) {
+        tree.delete(readmePath);
     }
 }
 
@@ -136,14 +141,17 @@ function postProcessProject(tree: Tree, projectName: string, side: SideType): vo
         }),
     );
 
-    if (side === 'web') {
-        tree.write(
-            joinPathFragments(project.root, 'tsconfig.spec.json'),
-            JSON.stringify({ extends: './tsconfig.json', include: ['src/**/*.ts'] }),
-        );
-    }
+    // The tsconfig.spec.json of the hand-made projects. Nx's own for api and common adds the Vitest globals
+    // to the types, so a spec that forgets an import would pass the typecheck.
+    tree.write(
+        joinPathFragments(project.root, 'tsconfig.spec.json'),
+        JSON.stringify({
+            extends: './tsconfig.json',
+            include: side === 'web' ? ['src/**/*.ts'] : ['src/**/*.spec.ts', 'vitest.config.mts'],
+        }),
+    );
 
-    // Add typecheck target, and the browser test targets for web
+    // Add the typecheck target, and the coverage option of the test target for api and common
     const updatedProject: ProjectConfiguration = {
         ...project,
         targets: {
@@ -188,7 +196,7 @@ export async function createFeatureLibrary(tree: Tree, scope: string, feature: s
                 directory,
                 tags: tagsString,
                 linter: 'none',
-                // The tests run through Angular's unit-test builder; the targets are added in postProcessProject.
+                // The tests run through Angular's unit-test builder; the first spec adds the targets by hand.
                 // Nx does not export its UnitTestRunner enum, so the value is cast.
                 unitTestRunner: 'none' as never,
                 prefix: 'cbv',
