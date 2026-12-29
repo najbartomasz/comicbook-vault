@@ -8,29 +8,29 @@ context: |
 
     - One library per feature and side at libs/<side>/<scope>/<feature>, with
       sides web, api and common (the contract and shared domain types) and
-      layers domain, application, infrastructure and presentation. (ADR-0009)
+      layers domain, application, infrastructure and presentation. (ADR-0011)
     - A feature never imports another feature, only the shared scopes core and
       db; a screen of several features is a page in apps/web. Lint enforces
-      this and the layer boundaries. (ADR-0010)
+      this and the layer boundaries. (ADR-0012)
     - Pages in apps/web have no services, HTTP calls or business logic.
-      (ADR-0009)
+      (ADR-0011)
     - A feature's web library has at least application and presentation; its
-      api library at least application and infrastructure. (ADR-0009)
-    - The contract is Zod schemas in the feature's common library. (ADR-0014)
+      api library at least application and infrastructure. (ADR-0011)
+    - The contract is Zod schemas in the feature's common library. (ADR-0017)
     - All Drizzle tables live in libs/api/db/schema; migrations are generated
-      with db-generate, never written by hand. (ADR-0015)
+      with db-generate, never written by hand. (ADR-0018)
     - Libraries and layers come only from the @cbv/archkit generators, so that
-      lint and coverage apply to them. (ADR-0011)
-    - Dependency injection tokens are abstract classes; each feature has one
-      composition root per side. (ADR-0007)
+      lint and coverage apply to them. (ADR-0013)
+    - Ports are abstract classes and are their own injection tokens; each
+      feature has one composition root per side. (ADR-0014)
     - Every constructor parameter Nest injects has an explicit @Inject(Token),
-      because the api coverage gate fails without it. (ADR-0013)
+      because the api coverage gate fails without it. (ADR-0016)
     - On web, only httpResource in infrastructure loads data; state is signals,
-      without zone.js. (ADR-0012)
+      without zone.js. (ADR-0015)
     - A web library has no test target until its first spec: that change adds
-      it, with a 100% coverage threshold. (ADR-0008, ADR-0016)
+      it, with a 100% coverage threshold. (ADR-0019, ADR-0020)
     - Behaviour is built test first, and code starts only after the maintainer
-      approves the failing test. (ADR-0018)
+      approves the failing test. (ADR-0007)
 rules:
     proposal:
         - State the sides affected and whether a contract changes.
@@ -38,9 +38,9 @@ rules:
         - Scenarios use Given/When/Then and describe behaviour, never library
           names.
     design:
-        - Apply the ADR escalation rule. A decision that is cross-cutting, hard
-          to reverse, or adds or removes a dependency needs a task to write an
-          ADR and to update this config.yaml in the same change. (ADR-0028)
+        - A decision that is cross-cutting or hard to reverse, or that adds,
+          replaces or removes a tool or framework, needs a task to write an ADR
+          and to update this config.yaml in the same change. (ADR-0001)
     tasks:
         - Name each task's target, as <side>/<scope>/<feature>/<layer> or the
           path of the app or tool, so it is clear where the change lands.

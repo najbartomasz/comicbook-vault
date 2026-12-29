@@ -4,7 +4,7 @@
 // section, and puts each into its section of the template; without it, it
 // copies the template with only the title, date and status filled in. The
 // rules it follows are in
-// docs/adr/0028-architecture-decision-records-with-editorial-edits.md.
+// docs/adr/0001-decision-records.md.
 //
 // Usage: node tools/new-adr.mjs <title> [--stdin] [--dir <folder>]
 // Tests: node --test tools/new-adr.spec.mjs
@@ -17,6 +17,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+
+import { findFormatProblems } from './adr-format.mjs';
 
 const DEFAULT_ADR_FOLDER = fileURLToPath(new URL('../docs/adr/', import.meta.url));
 const TEMPLATE_FILE_NAME = 'template.md';
@@ -84,9 +86,11 @@ function planNewAdr({ rawTitle, sections, today, existingFileNames, templateCont
     const number = nextAdrNumber(existingFileNames);
     const fileName = `${number}-${slug}.md`;
     const newRow = `| [${number}](${fileName}) | ${heading} | ${NEW_ADR_STATUS} | ${today} |`;
+    const fileContent = fillTemplate(templateContent, { heading, today, sections });
+    checkShape(sections, fileContent);
     return {
         fileName,
-        fileContent: fillTemplate(templateContent, { heading, today, sections }),
+        fileContent,
         indexContent: addIndexRow(indexContent, newRow),
     };
 }
@@ -113,6 +117,20 @@ function checkText(sections) {
     const missingKey = REQUIRED_TEXT_KEYS.find((key) => !Object.hasOwn(sections, key));
     if (missingKey !== undefined) {
         throw new Refusal(`the text has no "${missingKey}", which every ADR needs`);
+    }
+}
+
+/**
+Checks that the record made from the text has the shape of MADR. A template
+copied without text still has its placeholders, so it is not checked.
+*/
+function checkShape(sections, fileContent) {
+    if (Object.keys(sections).length === 0) {
+        return;
+    }
+    const problems = findFormatProblems(fileContent);
+    if (problems.length > 0) {
+        throw new Refusal(`the record would not have the shape of MADR: ${problems.join('; ')}`);
     }
 }
 

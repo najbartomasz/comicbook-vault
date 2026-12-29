@@ -1,6 +1,6 @@
 autoInstallPeers: true
 savePrefix: ''
-# 14 days, in minutes, the registry's wait: pnpm checks every lockfile entry against it (ADR-0025)
+# 14 days, in minutes, the registry's wait: pnpm checks every lockfile entry against it (ADR-0024)
 minimumReleaseAge: 20160
 allowBuilds:
     nx: true

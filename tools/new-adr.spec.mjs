@@ -267,6 +267,9 @@ describe('the ADR text', () => {
             ...MINIMAL_ADR_TEXT,
             ...Object.fromEntries(Object.keys(sectionHeadings).map((sectionKey) => [sectionKey, `Text of ${sectionKey}.`])),
             prosAndCons: '### Option A\n\n* Good, because it is simple.',
+            // These two must agree with each other for the record to be accepted.
+            consideredOptions: MINIMAL_ADR_TEXT.consideredOptions,
+            decisionOutcome: MINIMAL_ADR_TEXT.decisionOutcome,
         };
 
         // When
@@ -464,6 +467,20 @@ describe('it refuses, and writes nothing, when', () => {
 
         // When, Then
         assert.throws(() => createAdr(adrFolder, '!?', FIXED_DATE), /no letters or digits/);
+        assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
+    });
+
+    test('the record would not have the shape of MADR', (testContext) => {
+        // Given
+        const adrFolder = createAdrFolder(testContext);
+        const filesBefore = snapshotFolder(adrFolder);
+        const sections = { ...MINIMAL_ADR_TEXT, decisionOutcome: 'Chosen option: "Wiki", because it is new.' };
+
+        // When, Then
+        assert.throws(
+            () => createAdr(adrFolder, 'Commit message convention', FIXED_DATE, sections),
+            /the chosen option "Wiki" is not a considered option/,
+        );
         assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
     });
 

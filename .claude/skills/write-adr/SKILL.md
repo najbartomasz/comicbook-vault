@@ -15,11 +15,11 @@ that are not given and adds the row to the index. This skill only passes it the
 text. Never create or edit a file by hand, and never invent any of the
 decision: every word must come from what the user and you settled in the
 conversation. The rules for ADRs live in
-`docs/adr/0028-architecture-decision-records-with-editorial-edits.md`; this
+`docs/adr/0001-decision-records.md`; this
 skill follows them and adds none.
 
-1. If the title is empty, ask for one and stop. Read the **Names** rule in
-   ADR-0028; if the title doesn't follow it, suggest one that does and wait
+1. If the title is empty, ask for one and stop. Read the **Files** rule in
+   ADR-0001; if the title doesn't follow it, suggest one that does and wait
    for an answer before going on.
 2. Check that the conversation settled the four things every ADR needs: who
    decided, the context and problem, the considered options and the outcome.
@@ -51,11 +51,14 @@ skill follows them and adds none.
    | `prosAndCons` | Pros and Cons of the Options, with a `###` heading per option | no |
    | `moreInformation` | More Information | no |
 
-   Leave out an optional key rather than writing filler. The script refuses
-   an unknown key, an empty text and a missing required key, and says why.
+   Leave out an optional key rather than writing filler. `decisionOutcome`
+   starts with `Chosen option: "<a considered option>"`. The script refuses
+   an unknown key, an empty text, a missing required key and a record that
+   does not have the shape of MADR, and says why.
 4. If the script fails, show its message. When the cause is the text (a key or
    a string it rejects, or malformed JSON), fix the text and run it once more;
    for any other cause stop. Never work around it by writing a file.
 5. Say which file the script created. The ADR starts as `proposed`: tell the
-   user that they accept it by changing the `status:` line in the file and the
-   Status column of its row in `docs/adr/README.md`. Then stop.
+   user that they accept it by changing the `status:` and `date:` lines in the
+   file and the Status and Date columns of its row in `docs/adr/README.md`.
+   Then stop.
