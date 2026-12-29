@@ -85,11 +85,14 @@ describe('layer generator', { timeout: 30_000 }, () => {
     });
 
     it('creates no project, keeps the layers that were there, and leaves the feature constraint alone', async () => {
+        // Given
         const projectsBefore = projectNames(tree);
         const constraintBefore = tree.read('eslint/feature-constraints.json', 'utf8');
 
+        // When
         await layerGenerator(tree, { feature: 'collection-vault', side: 'api', layer: 'domain' });
 
+        // Then
         expect(projectNames(tree)).toEqual(projectsBefore);
         expect(tree.exists('libs/api/collection/vault/src/application/index.ts')).toBe(true);
         expect(tree.exists('libs/api/collection/vault/src/infrastructure/index.ts')).toBe(true);
@@ -97,7 +100,8 @@ describe('layer generator', { timeout: 30_000 }, () => {
     });
 
     it('rejects a feature that does not exist on that side', async () => {
-        // The shelf feature has no api library, and nothing called album exists at all
+        // Given the shelf feature, which has no api library, and no feature called album
+        // When, Then
         await expect(layerGenerator(tree, { feature: 'collection-shelf', side: 'api', layer: 'domain' })).rejects.toThrow(
             'collection-shelf',
         );
@@ -108,12 +112,14 @@ describe('layer generator', { timeout: 30_000 }, () => {
     });
 
     it('rejects a layer that the library has already', async () => {
+        // When, Then
         await expect(layerGenerator(tree, { feature: 'collection-shelf', side: 'web', layer: 'presentation' })).rejects.toThrow(
             'already has',
         );
     });
 
     it('rejects presentation on the api side', async () => {
+        // When, Then
         await expect(layerGenerator(tree, { feature: 'collection-vault', side: 'api', layer: 'presentation' })).rejects.toThrow(
             'Presentation',
         );
