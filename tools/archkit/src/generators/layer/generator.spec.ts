@@ -4,8 +4,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type Tree, getProjects, readJson } from '@nx/devkit';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
+import * as prettier from 'prettier';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { loadVitestConfig } from '../../testing/load-vitest-config';
 import { featureGenerator } from '../feature/generator';
 import { layerGenerator } from './generator';
 
@@ -20,6 +22,10 @@ describe('layer generator', { timeout: 30_000 }, () => {
 
     beforeEach(async () => {
         tree = createTreeWithEmptyWorkspace();
+        // The generators format what they write with the settings of the repository, which decide where the lines break.
+        // The empty workspace of Nx has an oxfmt config, which would win over them.
+        tree.delete('.oxfmtrc.json');
+        tree.write('.prettierrc', readRepositoryFile('.prettierrc'));
         tree.write('tsconfig.base.json', JSON.stringify({ compilerOptions: { paths: {} } }));
         for (const side of ['web', 'api', 'common']) {
             tree.write(`tsconfig.${side}.json`, JSON.stringify({ extends: './tsconfig.base.json' }));
@@ -33,9 +39,9 @@ describe('layer generator', { timeout: 30_000 }, () => {
         await featureGenerator(tree, { scope: 'collection', name: 'vault', side: 'api', layers: ['application', 'infrastructure'] });
     });
 
-    it('adds a missing optional layer to a web library, with its barrel and alias', () => {
+    it('adds a missing optional layer to a web library, with its barrel and alias', async () => {
         // When the missing infrastructure layer of the web library is added
-        layerGenerator(tree, { feature: 'collection-shelf', side: 'web', layer: 'infrastructure' });
+        await layerGenerator(tree, { feature: 'collection-shelf', side: 'web', layer: 'infrastructure' });
 
         // Then the folder has an empty barrel, and the alias points at it
         expect(tree.read('libs/web/collection/shelf/src/infrastructure/index.ts', 'utf8')).toBe('export {};\n');
@@ -43,9 +49,9 @@ describe('layer generator', { timeout: 30_000 }, () => {
         expect(aliases['@cbv/web/collection/shelf/infrastructure']).toEqual(['./libs/web/collection/shelf/src/infrastructure/index.ts']);
     });
 
-    it('adds the domain layer to an api library, with its coverage threshold', () => {
+    it('adds the domain layer to an api library, with its coverage threshold', async () => {
         // When the missing domain layer of the api library is added
-        layerGenerator(tree, { feature: 'collection-vault', side: 'api', layer: 'domain' });
+        await layerGenerator(tree, { feature: 'collection-vault', side: 'api', layer: 'domain' });
 
         // Then the folder and the alias exist, and the library holds the domain folder to 100 percent
         expect(tree.exists('libs/api/collection/vault/src/domain/index.ts')).toBe(true);
@@ -54,11 +60,35 @@ describe('layer generator', { timeout: 30_000 }, () => {
         expect(tree.read('libs/api/collection/vault/vitest.config.mts', 'utf8')).toContain("'src/domain/**': layerThreshold");
     });
 
-    it('creates no project, keeps the layers that were there, and leaves the feature constraint alone', () => {
+    it('keeps the Vitest config of an api library loadable, with one threshold per layer', async () => {
+        // When the missing domain layer of the api library is added
+        await layerGenerator(tree, { feature: 'collection-vault', side: 'api', layer: 'domain' });
+
+        // Then Vitest can read the config, and it holds the old layers and the new one to 100 percent
+        const fullCoverage = { lines: 100, branches: 100, functions: 100, statements: 100 };
+        const config = await loadVitestConfig(tree, 'libs/api/collection/vault');
+        expect(config.coverage?.thresholds).toEqual({
+            'src/application/**': fullCoverage,
+            'src/infrastructure/**': fullCoverage,
+            'src/domain/**': fullCoverage,
+        });
+    });
+
+    it('leaves the aliases in tsconfig.base.json formatted', async () => {
+        // When a layer is added
+        await layerGenerator(tree, { feature: 'collection-shelf', side: 'web', layer: 'domain' });
+
+        // Then Prettier, with the settings of the repository, has nothing to change
+        const written = tree.read('tsconfig.base.json', 'utf8') ?? '';
+        const settings = JSON.parse(readRepositoryFile('.prettierrc')) as prettier.Options;
+        expect(written).toBe(await prettier.format(written, { ...settings, filepath: 'tsconfig.base.json' }));
+    });
+
+    it('creates no project, keeps the layers that were there, and leaves the feature constraint alone', async () => {
         const projectsBefore = projectNames(tree);
         const constraintBefore = tree.read('eslint/feature-constraints.json', 'utf8');
 
-        layerGenerator(tree, { feature: 'collection-vault', side: 'api', layer: 'domain' });
+        await layerGenerator(tree, { feature: 'collection-vault', side: 'api', layer: 'domain' });
 
         expect(projectNames(tree)).toEqual(projectsBefore);
         expect(tree.exists('libs/api/collection/vault/src/application/index.ts')).toBe(true);
@@ -66,27 +96,27 @@ describe('layer generator', { timeout: 30_000 }, () => {
         expect(tree.read('eslint/feature-constraints.json', 'utf8')).toBe(constraintBefore);
     });
 
-    it('rejects a feature that does not exist on that side', () => {
+    it('rejects a feature that does not exist on that side', async () => {
         // The shelf feature has no api library, and nothing called album exists at all
-        expect(() => {
-            layerGenerator(tree, { feature: 'collection-shelf', side: 'api', layer: 'domain' });
-        }).toThrow('collection-shelf');
-        expect(() => {
-            layerGenerator(tree, { feature: 'collection-album', side: 'web', layer: 'domain' });
-        }).toThrow('collection-album');
+        await expect(layerGenerator(tree, { feature: 'collection-shelf', side: 'api', layer: 'domain' })).rejects.toThrow(
+            'collection-shelf',
+        );
+        await expect(layerGenerator(tree, { feature: 'collection-album', side: 'web', layer: 'domain' })).rejects.toThrow(
+            'collection-album',
+        );
         expect(tree.exists('libs/api/collection/shelf')).toBe(false);
     });
 
-    it('rejects a layer that the library has already', () => {
-        expect(() => {
-            layerGenerator(tree, { feature: 'collection-shelf', side: 'web', layer: 'presentation' });
-        }).toThrow('already has');
+    it('rejects a layer that the library has already', async () => {
+        await expect(layerGenerator(tree, { feature: 'collection-shelf', side: 'web', layer: 'presentation' })).rejects.toThrow(
+            'already has',
+        );
     });
 
-    it('rejects presentation on the api side', () => {
-        expect(() => {
-            layerGenerator(tree, { feature: 'collection-vault', side: 'api', layer: 'presentation' });
-        }).toThrow('Presentation');
+    it('rejects presentation on the api side', async () => {
+        await expect(layerGenerator(tree, { feature: 'collection-vault', side: 'api', layer: 'presentation' })).rejects.toThrow(
+            'Presentation',
+        );
         expect(tree.exists('libs/api/collection/vault/src/presentation')).toBe(false);
     });
 });
