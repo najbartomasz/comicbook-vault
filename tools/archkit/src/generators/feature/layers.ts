@@ -20,7 +20,8 @@ export function layersForSide(side: FeatureSide, options: FeatureGeneratorSchema
 }
 
 // The api and common libraries have a Vitest config with an empty thresholds object; a layer folder adds its
-// own entry. The web libraries run under Angular's builder, which has one threshold for the whole source.
+// own entry after the ones that are there, which Prettier may have put on one line without a trailing comma.
+// The web libraries run under Angular's builder, which has one threshold for the whole source.
 function addCoverageThreshold(tree: Tree, projectRoot: string, layer: Layer): void {
     const vitestConfigPath = joinPathFragments(projectRoot, 'vitest.config.mts');
     const content = tree.read(vitestConfigPath, 'utf8') ?? '';
@@ -30,10 +31,11 @@ function addCoverageThreshold(tree: Tree, projectRoot: string, layer: Layer): vo
     }
     tree.write(
         vitestConfigPath,
-        content.replace(
-            thresholds,
-            (_match, opening: string, entries: string) => `${opening}${entries}    'src/${layer}/**': layerThreshold,\n}`,
-        ),
+        content.replace(thresholds, (_match, opening: string, entries: string) => {
+            const existingEntries = entries.trim().replace(/,$/, '');
+            const separator = existingEntries === '' ? '' : ', ';
+            return `${opening} ${existingEntries}${separator}'src/${layer}/**': layerThreshold }`;
+        }),
     );
 }
 

@@ -1,4 +1,4 @@
-import { getProjects, joinPathFragments, type ProjectConfiguration, type Tree } from '@nx/devkit';
+import { formatFiles, getProjects, joinPathFragments, type ProjectConfiguration, type Tree } from '@nx/devkit';
 import { addLayerFolder } from '../feature/layers';
 import type { LayerGeneratorSchema } from './schema';
 
@@ -26,7 +26,7 @@ function findFeatureLibrary(tree: Tree, { feature, side }: LayerGeneratorSchema)
     return { root: project.root, scope, name: feature.slice(scope.length + 1) };
 }
 
-export function layerGenerator(tree: Tree, options: LayerGeneratorSchema): void {
+export async function layerGenerator(tree: Tree, options: LayerGeneratorSchema): Promise<void> {
     const { feature, side, layer } = options;
 
     if (side === 'api' && layer === 'presentation') {
@@ -39,6 +39,8 @@ export function layerGenerator(tree: Tree, options: LayerGeneratorSchema): void 
     }
 
     addLayerFolder(tree, library.root, side, library.scope, library.name, layer);
+
+    await formatFiles(tree);
 }
 
 export default layerGenerator;
