@@ -42,12 +42,12 @@ const layerPolicies = [
     layerPolicy('presentation', 'domain', { captured: { side: 'common', scope: 'core', feature: 'types' } }),
 ];
 
-// A file is a spec if it ends in .spec.ts, and specs may import any package for test utilities.
+// A file is a spec if it ends in .spec.ts, and specs may import any package that their side allows.
 const specFiles = { pattern: '**/*.spec.ts', category: 'test' };
 
-// What external packages each layer may use. Infrastructure is free; domain and application import
-// no package; presentation imports only Angular, except the HTTP client which belongs to infrastructure.
-// The common side keeps no framework, and each application side keeps its own.
+// What packages and Node.js modules each layer may use. Domain and application import none; presentation
+// imports only Angular, except the HTTP client which belongs to infrastructure. Infrastructure and specs are
+// free within their side: common keeps no framework, and web and api each keep their own.
 const purityPolicies = [
     // Allow everything first, then ban what should not be allowed. The last matching policy wins.
     { allow: { to: { module: { origin: ['external', 'core'] } } } },
@@ -56,24 +56,24 @@ const purityPolicies = [
     { from: { element: { type: 'domain' } }, disallow: { to: { module: { origin: ['external', 'core'] } } } },
     { from: { element: { type: 'application' } }, disallow: { to: { module: { origin: ['external', 'core'] } } } },
 
-    // Presentation imports only Angular, not Nest or other packages. The HTTP client belongs to infrastructure.
-    { from: { element: { type: 'presentation' } }, disallow: { to: { module: { origin: 'external' } } } },
+    // Presentation imports only Angular, no other package and no Node.js built-in. The HTTP client belongs to infrastructure.
+    { from: { element: { type: 'presentation' } }, disallow: { to: { module: { origin: ['external', 'core'] } } } },
     { from: { element: { type: 'presentation' } }, allow: { to: { module: { source: '@angular/*' } } } },
     {
         from: { element: { type: 'presentation' } },
         disallow: { to: { module: { source: '@angular/common', internalPath: ['http', 'http/**'] } } },
     },
 
-    // Spec files may import anything for test utilities.
+    // Spec files may import any package for test utilities, within the side bans below.
     { from: { file: { categories: 'test' } }, allow: { to: { module: { origin: ['external', 'core'] } } } },
 
-    // Side bans: api infrastructure keeps no Angular, web infrastructure keeps no Nest or database, and
-    // common keeps no framework in any layer.
-    { from: { element: { type: 'infrastructure', captured: { side: 'api' } } }, disallow: { to: { module: { source: '@angular/*' } } } },
-    { from: { element: { type: 'infrastructure', captured: { side: 'web' } } }, disallow: { to: { module: { source: '@nestjs/*' } } } },
-    { from: { element: { type: 'infrastructure', captured: { side: 'web' } } }, disallow: { to: { module: { source: 'drizzle-orm' } } } },
+    // Side bans, for every layer and for specs, so they come last: api keeps no Angular, web keeps no Nest or
+    // database, and common keeps no framework, no database and no Node.js built-in.
+    { from: { element: { captured: { side: 'api' } } }, disallow: { to: { module: { source: '@angular/*' } } } },
+    { from: { element: { captured: { side: 'web' } } }, disallow: { to: { module: { source: '@nestjs/*' } } } },
+    { from: { element: { captured: { side: 'web' } } }, disallow: { to: { module: { source: 'drizzle-orm' } } } },
     {
-        from: { element: { type: 'infrastructure', captured: { side: 'web' } } },
+        from: { element: { captured: { side: 'web' } } },
         disallow: { to: { module: { source: 'better-sqlite3' } } },
     },
     { from: { element: { captured: { side: 'common' } } }, disallow: { to: { module: { source: '@angular/*' } } } },

@@ -179,9 +179,8 @@ const layerCases: readonly CanaryCase[] = [
 
 // Where a ban applies, as the boundaries plugin describes it in its messages: the layer, or a side for a
 // ban that applies to every layer of it.
-const inLayer = (layer: string, side?: string): string =>
-    side === undefined ? `elements of type "${layer}"` : `elements of type "${layer}" and captured values: side="${side}"`;
-const inCommonSide = 'elements of captured values: side="common"';
+const inLayer = (layer: string): string => `elements of type "${layer}"`;
+const inSide = (side: string): string => `elements of captured values: side="${side}"`;
 
 // A package is banned by its name; a package with a banned subpath adds it, as in @angular/common/http.
 const bannedPackage = (name: string, where: string, subpath?: string): string => {
@@ -220,9 +219,14 @@ const restrictedRouterImportCase = (name: string, importedName: string): CanaryC
 
 const purityCases: readonly CanaryCase[] = [
     bannedImportCase('domain may not import angular', domainFile, '@angular/core', bannedExternal(inLayer('domain'))),
-    bannedImportCase('domain may not import nest', domainFile, '@nestjs/common', bannedExternal(inLayer('domain'))),
-    bannedImportCase('domain may not import drizzle', domainFile, 'drizzle-orm', bannedExternal(inLayer('domain'))),
-    bannedImportCase('domain may not import the database driver', domainFile, 'better-sqlite3', bannedExternal(inLayer('domain'))),
+    bannedImportCase('domain may not import nest', domainFile, '@nestjs/common', bannedPackage('@nestjs/common', inSide('web'))),
+    bannedImportCase('domain may not import drizzle', domainFile, 'drizzle-orm', bannedPackage('drizzle-orm', inSide('web'))),
+    bannedImportCase(
+        'domain may not import the database driver',
+        domainFile,
+        'better-sqlite3',
+        bannedPackage('better-sqlite3', inSide('web')),
+    ),
     bannedImportCase('domain may not import zod', domainFile, 'zod', bannedExternal(inLayer('domain'))),
     bannedImportCase('domain may not import rxjs', domainFile, 'rxjs', bannedExternal(inLayer('domain'))),
     bannedImportCase('domain may not import a node built-in', domainFile, 'node:fs', bannedNodeModule(inLayer('domain'))),
@@ -263,7 +267,25 @@ const purityCases: readonly CanaryCase[] = [
         bannedExternal(inLayer('application')),
     ),
     bannedImportCase('presentation may not import zod', presentationFile, 'zod', bannedExternal(inLayer('presentation'))),
-    bannedImportCase('presentation may not import nest', presentationFile, '@nestjs/common', bannedExternal(inLayer('presentation'))),
+    bannedImportCase(
+        'presentation may not import nest',
+        presentationFile,
+        '@nestjs/common',
+        bannedPackage('@nestjs/common', inSide('web')),
+    ),
+    bannedImportCase('presentation may not import a node built-in', presentationFile, 'node:fs', bannedNodeModule(inLayer('presentation'))),
+    bannedImportCase(
+        'a web presentation spec may not import nest',
+        'libs/web/collection/a/src/presentation/canary.spec.ts',
+        '@nestjs/common',
+        bannedPackage('@nestjs/common', inSide('web')),
+    ),
+    bannedImportCase(
+        'an api application spec may not import angular',
+        'libs/api/collection/a/src/application/canary.spec.ts',
+        '@angular/core',
+        bannedPackage('@angular/core', inSide('api')),
+    ),
     bannedImportCase(
         'presentation may not import the http client',
         presentationFile,
@@ -274,46 +296,51 @@ const purityCases: readonly CanaryCase[] = [
         'api infrastructure may not import angular',
         apiInfrastructureFile,
         '@angular/core',
-        bannedPackage('@angular/core', inLayer('infrastructure', 'api')),
+        bannedPackage('@angular/core', inSide('api')),
     ),
     bannedImportCase(
         'web infrastructure may not import nest',
         webInfrastructureFile,
         '@nestjs/common',
-        bannedPackage('@nestjs/common', inLayer('infrastructure', 'web')),
+        bannedPackage('@nestjs/common', inSide('web')),
     ),
     bannedImportCase(
         'web infrastructure may not import drizzle',
         webInfrastructureFile,
         'drizzle-orm',
-        bannedPackage('drizzle-orm', inLayer('infrastructure', 'web')),
+        bannedPackage('drizzle-orm', inSide('web')),
     ),
     bannedImportCase(
         'web infrastructure may not import the database driver',
         webInfrastructureFile,
         'better-sqlite3',
-        bannedPackage('better-sqlite3', inLayer('infrastructure', 'web')),
+        bannedPackage('better-sqlite3', inSide('web')),
     ),
     bannedImportCase(
         'common may not import angular',
         commonInfrastructureFile,
         '@angular/core',
-        bannedPackage('@angular/core', inCommonSide),
+        bannedPackage('@angular/core', inSide('common')),
     ),
     bannedImportCase(
         'common may not import nest',
         commonInfrastructureFile,
         '@nestjs/common',
-        bannedPackage('@nestjs/common', inCommonSide),
+        bannedPackage('@nestjs/common', inSide('common')),
     ),
-    bannedImportCase('common may not import drizzle', commonInfrastructureFile, 'drizzle-orm', bannedPackage('drizzle-orm', inCommonSide)),
+    bannedImportCase(
+        'common may not import drizzle',
+        commonInfrastructureFile,
+        'drizzle-orm',
+        bannedPackage('drizzle-orm', inSide('common')),
+    ),
     bannedImportCase(
         'common may not import the database driver',
         commonInfrastructureFile,
         'better-sqlite3',
-        bannedPackage('better-sqlite3', inCommonSide),
+        bannedPackage('better-sqlite3', inSide('common')),
     ),
-    bannedImportCase('common may not import a node built-in', commonInfrastructureFile, 'node:path', bannedNodeModule(inCommonSide)),
+    bannedImportCase('common may not import a node built-in', commonInfrastructureFile, 'node:path', bannedNodeModule(inSide('common'))),
     restrictedRouterImportCase('presentation may not import Router', 'Router'),
     restrictedRouterImportCase('presentation may not import ActivatedRoute', 'ActivatedRoute'),
 ];
