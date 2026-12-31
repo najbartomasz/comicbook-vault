@@ -1,5 +1,11 @@
 # comicbook-vault
 
+[![CI](https://github.com/najbartomasz/comicbook-vault/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/najbartomasz/comicbook-vault/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/najbartomasz/comicbook-vault/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/najbartomasz/comicbook-vault/actions/workflows/codeql.yml)
+[![Nightly](https://github.com/najbartomasz/comicbook-vault/actions/workflows/nightly.yml/badge.svg?branch=main)](https://github.com/najbartomasz/comicbook-vault/actions/workflows/nightly.yml)
+[![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](https://docs.renovatebot.com)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow)](https://www.conventionalcommits.org)
+
 [![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=najbartomasz_comicbook-vault&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=najbartomasz_comicbook-vault)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=najbartomasz_comicbook-vault&metric=coverage)](https://sonarcloud.io/summary/new_code?id=najbartomasz_comicbook-vault)
 [![Bugs](https://sonarcloud.io/api/project_badges/measure?project=najbartomasz_comicbook-vault&metric=bugs)](https://sonarcloud.io/summary/new_code?id=najbartomasz_comicbook-vault)
