@@ -1,4 +1,4 @@
-export type Side = 'both' | 'web' | 'api';
+type Side = 'both' | 'web' | 'api';
 export type Layer = 'domain' | 'application' | 'infrastructure' | 'presentation';
 
 export interface FeatureGeneratorSchema {
