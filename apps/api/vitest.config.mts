@@ -13,7 +13,7 @@ export default defineConfig({
             include: ['src/**/*.ts'],
             // main.ts only hands NestFactory's app to startApp, which is tested
             exclude: ['src/main.ts'],
-            reporter: ['text-summary', 'lcov'],
+            reporter: ['text-summary', ['lcov', { projectRoot: '../..' }]],
             reportsDirectory: '../../coverage/apps/api',
             thresholds: { 100: true },
         },

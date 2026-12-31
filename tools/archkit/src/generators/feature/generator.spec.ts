@@ -482,6 +482,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             expect(config.coverage).toEqual({
                 provider: 'v8',
                 reportsDirectory: expect.stringContaining('coverage') as unknown,
+                reporter: ['text-summary', ['lcov', { projectRoot: '../../../..' }]],
                 include: ['src/**/*.ts'],
                 exclude: ['src/testing/**', 'src/*/index.ts', '**/*.spec.ts'],
                 thresholds: {

@@ -25,7 +25,11 @@
                 "{workspaceRoot}/docs/adr/*.md"
             ],
             "options": {
-                "command": "node --test --experimental-test-coverage --test-coverage-exclude=\"**/*.spec.mjs\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tools/adr-format.spec.mjs tools/new-adr.spec.mjs tools/openspec.spec.mjs"
+                "parallel": false,
+                "commands": [
+                    "node -e \"require('node:fs').mkdirSync('coverage/tools/repo', { recursive: true })\"",
+                    "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/tools/repo/lcov.info --experimental-test-coverage --test-coverage-exclude=\"**/*.spec.mjs\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tools/adr-format.spec.mjs tools/new-adr.spec.mjs tools/openspec.spec.mjs"
+                ]
             }
         }
     }

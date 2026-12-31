@@ -10,6 +10,7 @@
         "vitest.explorer",
         "github.vscode-github-actions",
         "github.vscode-pull-request-github",
-        "anthropic.claude-code"
+        "anthropic.claude-code",
+        "SonarSource.sonarlint-vscode"
     ]
 }

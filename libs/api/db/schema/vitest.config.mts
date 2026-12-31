@@ -16,7 +16,7 @@ export default defineConfig({
             provider: 'v8',
             include: ['src/**/*.ts'],
             exclude: ['src/testing/**', 'src/*/index.ts', '**/*.spec.ts'],
-            reporter: ['text-summary', 'lcov'],
+            reporter: ['text-summary', ['lcov', { projectRoot: '../../../..' }]],
             reportsDirectory: '../../../../coverage/libs/api/db/schema',
             thresholds: { 'src/infrastructure/**': layerThreshold },
         },

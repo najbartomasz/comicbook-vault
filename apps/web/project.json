@@ -77,6 +77,7 @@
                 "watch": false,
                 "browsers": ["chromiumHeadless"],
                 "coverage": true,
+                "coverageReporters": ["text-summary", "lcov"],
                 "coverageThresholds": {
                     "statements": 100,
                     "branches": 100,

@@ -18,6 +18,19 @@ jobs:
             - run: pnpm nx format:check
             - run: pnpm exec markdownlint-cli2
             - run: pnpm nx affected -t lint typecheck test build --parallel=3
+    sonar:
+        # A pull request from a fork gets no secrets, so it cannot be analysed.
+        if: github.event.pull_request.head.repo.fork != true
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with: { fetch-depth: 0 }
+            - uses: ./.github/actions/setup
+            # Every project, not only the affected ones: the report must cover the whole code base.
+            - run: pnpm nx run-many -t test --skipNxCache --parallel=3
+            - uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9
+              env:
+                  SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     e2e:
         runs-on: ubuntu-latest
         steps:

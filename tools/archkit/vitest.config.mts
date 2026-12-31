@@ -15,7 +15,7 @@ export default defineConfig({
             provider: 'v8',
             include: ['src/**/*.ts'],
             exclude: ['**/*.spec.ts'],
-            reporter: ['text-summary', 'lcov'],
+            reporter: ['text-summary', ['lcov', { projectRoot: '../..' }]],
             reportsDirectory: '../../coverage/tools/archkit',
             // Below 100 because the generators and the canary harness guard against files that Nx always writes and
             // child processes that fail; no test provokes those cases. Most of them are branches.
