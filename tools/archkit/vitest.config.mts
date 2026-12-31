@@ -14,12 +14,10 @@ export default defineConfig({
         coverage: {
             provider: 'v8',
             include: ['src/**/*.ts'],
-            exclude: ['**/*.spec.ts'],
+            exclude: ['src/testing/**', '**/*.spec.ts'],
             reporter: ['text-summary', ['lcov', { projectRoot: '../..' }]],
             reportsDirectory: '../../coverage/tools/archkit',
-            // Below 100 because the generators and the canary harness guard against files that Nx always writes and
-            // child processes that fail; no test provokes those cases. Most of them are branches.
-            thresholds: { lines: 95, branches: 80, functions: 95, statements: 95 },
+            thresholds: { 100: true },
         },
     },
 });

@@ -34,6 +34,17 @@ describe('computeCommitScopes', () => {
         expect(scopes).toEqual(fixedScopes);
     });
 
+    it('gives only the fixed scopes when there is no libs folder', () => {
+        // Given
+        rmSync(path.join(workspaceRoot, 'libs'), { recursive: true });
+
+        // When
+        const scopes = computeCommitScopes(workspaceRoot, fixedScopes);
+
+        // Then
+        expect(scopes).toEqual(fixedScopes);
+    });
+
     it('gives one scope for a feature mirrored on web, api and common', () => {
         // Given
         makeFolder('libs', 'web', 'shelf', 'catalog');
