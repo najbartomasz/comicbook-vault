@@ -33,3 +33,4 @@ CC0. Start a record with `/write-adr <title>`, and see
 | [0023](0023-continuous-integration.md) | Continuous integration | accepted | 2026-12-29 |
 | [0024](0024-dependency-updates.md) | Dependency updates | accepted | 2026-12-29 |
 | [0025](0025-releases.md) | Releases | accepted | 2026-12-29 |
+| [0026](0026-sonarqube-cloud-analysis.md) | SonarQube Cloud analysis | accepted | 2026-12-31 |

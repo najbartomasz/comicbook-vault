@@ -7,6 +7,7 @@ import {
     type TargetConfiguration,
     updateProjectConfiguration,
     joinPathFragments,
+    offsetFromRoot,
 } from '@nx/devkit';
 import { libraryGenerator as angularLibraryGenerator } from '@nx/angular/generators';
 import { libraryGenerator as jsLibraryGenerator } from '@nx/js';
@@ -85,6 +86,8 @@ function alignNodeVitestConfig(tree: Tree, projectRoot: string): void {
         "provider: 'v8' as const,",
         `include: ['${COVERAGE_INCLUDE}'],`,
         "exclude: ['src/testing/**', 'src/*/index.ts', '**/*.spec.ts'],",
+        // SonarQube reads the paths of the report from the repository root, not from the library
+        `reporter: ['text-summary', ['lcov', { projectRoot: '${offsetFromRoot(projectRoot).slice(0, -1)}' }]],`,
         'thresholds: {},',
     ];
     const aligned = content

@@ -1,3 +1,5 @@
 pnpm-lock.yaml
 *.md
 apps/api/migrations
+# Written by SonarQube for IDE
+.sonarlint/
