@@ -30,10 +30,10 @@
         "zod": "4.6.7"
     },
     "devDependencies": {
-        "@angular-devkit/core": "22.3.1",
-        "@angular-devkit/schematics": "22.3.1",
-        "@angular/build": "22.3.1",
-        "@angular/cli": "22.3.1",
+        "@angular-devkit/core": "22.3.2",
+        "@angular-devkit/schematics": "22.3.2",
+        "@angular/build": "22.3.2",
+        "@angular/cli": "22.3.2",
         "@angular/compiler-cli": "22.3.3",
         "@angular/language-service": "22.3.3",
         "@axe-core/playwright": "4.14.1",
@@ -54,7 +54,7 @@
         "@nx/webpack": "24.1.1",
         "@playwright/mcp": "0.0.87",
         "@playwright/test": "1.66.0",
-        "@schematics/angular": "22.3.1",
+        "@schematics/angular": "22.3.2",
         "@stryker-mutator/core": "10.1.1",
         "@stryker-mutator/vitest-runner": "10.1.1",
         "@swc-node/register": "1.12.1",
