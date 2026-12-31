@@ -4,7 +4,7 @@ date: 2026-12-31
 decision-makers: Tomasz Najbar
 ---
 
-# SonarQube Cloud analysis
+# Static analysis service
 
 ## Context and Problem Statement
 
