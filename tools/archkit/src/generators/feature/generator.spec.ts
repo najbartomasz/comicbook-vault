@@ -148,6 +148,7 @@ const fullCoverage = { lines: 100, branches: 100, functions: 100, statements: 10
 const routesFile = 'apps/web/src/app/app.routes.ts';
 const readRepositoryFile = (name: string): string => readFileSync(path.resolve(repositoryFolder, name), 'utf8');
 const appModuleFile = 'apps/api/src/app/app.module.ts';
+const accessibilitySpecFile = 'apps/web-e2e/src/accessibility.spec.ts';
 // The generated workspace formats what it writes with its own Prettier settings, so files are compared without whitespace
 const withoutWhitespace = (text: ReturnType<Tree['read']>): string => (text ?? '').replaceAll(/\s+/g, '');
 const countOccurrences = (text: ReturnType<Tree['read']>, pattern: RegExp): number => (text ?? '').split(pattern).length - 1;
@@ -189,6 +190,7 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
         tree.write('tsconfig.api.json', JSON.stringify({ extends: './tsconfig.base.json' }));
         tree.write('tsconfig.common.json', JSON.stringify({ extends: './tsconfig.base.json' }));
         tree.write(routesFile, readRepositoryFile(routesFile));
+        tree.write(accessibilitySpecFile, readRepositoryFile(accessibilitySpecFile));
         tree.write(appModuleFile, readRepositoryFile(appModuleFile));
     });
 
@@ -647,6 +649,50 @@ describe('feature generator library creation', { timeout: 30_000 }, () => {
             expect(routesAfter).toContain("import('./pages/home.page')");
         });
 
+        it('adds the path of the page to the pages that the accessibility test scans', async () => {
+            // Given the real accessibility spec, which scans the home page
+            // When a feature with web presentation is generated
+            await featureGenerator(tree, {
+                scope: 'collection',
+                name: 'test-feature',
+                side: 'web',
+                layers: ['application', 'presentation'],
+            });
+
+            // Then it scans the new page as well as the home page
+            expect(tree.read(accessibilitySpecFile, 'utf8')).toMatch(/const pagePaths = \['\/', '\/test-feature'\];/);
+        });
+
+        it('refuses a web feature when the accessibility test has no list of pages', async () => {
+            // Given an accessibility spec without the list
+            tree.write(accessibilitySpecFile, "import { test } from '@playwright/test';\n");
+
+            // When, Then
+            await expect(
+                featureGenerator(tree, {
+                    scope: 'collection',
+                    name: 'test-feature',
+                    side: 'web',
+                    layers: ['application', 'presentation'],
+                }),
+            ).rejects.toThrow(accessibilitySpecFile);
+        });
+
+        it('refuses a web feature when there is no accessibility spec', async () => {
+            // Given
+            tree.delete(accessibilitySpecFile);
+
+            // When, Then
+            await expect(
+                featureGenerator(tree, {
+                    scope: 'collection',
+                    name: 'test-feature',
+                    side: 'web',
+                    layers: ['application', 'presentation'],
+                }),
+            ).rejects.toThrow(accessibilitySpecFile);
+        });
+
         it('creates the page and the route for a feature on both sides', async () => {
             // When
             await featureGenerator(tree, {
@@ -845,6 +891,7 @@ describe('feature generator in a workspace with the real tsconfig files', { time
         tree.write('tsconfig.web.json', copyOfRoot('tsconfig.web.json'));
         tree.write('tsconfig.api.json', copyOfRoot('tsconfig.api.json'));
         tree.write(routesFile, copyOfRoot(routesFile));
+        tree.write(accessibilitySpecFile, copyOfRoot(accessibilitySpecFile));
         tree.write(appModuleFile, copyOfRoot(appModuleFile));
     });
 

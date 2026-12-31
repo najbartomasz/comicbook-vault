@@ -4,9 +4,12 @@ import * as ts from 'typescript';
 const ROUTES_FILE = 'apps/web/src/app/app.routes.ts';
 const PAGES_FOLDER = 'apps/web/src/app/pages';
 const ROUTES_VARIABLE = 'appRoutes';
+const ACCESSIBILITY_SPEC_FILE = 'apps/web-e2e/src/accessibility.spec.ts';
+const PAGE_PATHS_VARIABLE = 'pagePaths';
 
 // Expected failures of the page step, as opposed to bugs: the app is not in the shape the generator relies on.
 class RoutesNotFoundError extends Error {}
+class PagePathsNotFoundError extends Error {}
 
 const capitalize = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -40,41 +43,55 @@ function routeSource(scope: string, feature: string): string {
     return `{ path: '${feature}', loadComponent: () => import('./pages/${pageFileName(scope, feature)}') }`;
 }
 
-// The array literal that the appRoutes constant of the routes file is set to, or undefined when there is none.
-function findRoutesArray(sourceFile: ts.SourceFile): ts.ArrayLiteralExpression | undefined {
+// The array literal that a constant of a file is set to, or undefined when there is none.
+function findArray(source: string, fileName: string, variableName: string): ts.ArrayLiteralExpression | undefined {
+    const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);
     const declarations = sourceFile.statements
         .filter((statement) => ts.isVariableStatement(statement))
         .flatMap((statement) => statement.declarationList.declarations);
-    const routesDeclaration = declarations.find(
-        (declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === ROUTES_VARIABLE,
-    );
-    const initializer = routesDeclaration?.initializer;
+    const declaration = declarations.find((candidate) => ts.isIdentifier(candidate.name) && candidate.name.text === variableName);
+    const initializer = declaration?.initializer;
     return initializer !== undefined && ts.isArrayLiteralExpression(initializer) ? initializer : undefined;
 }
 
-// The routes file with the route as the last element of the appRoutes array. Everything else stays as it was.
+// The source with the element added as the last one of the array. Everything else stays as it was.
+function withElement(source: string, array: ts.ArrayLiteralExpression, element: string): string {
+    const lastElement = array.elements.at(-1);
+    const change: StringChange =
+        lastElement === undefined
+            ? { type: ChangeType.Insert, index: array.getStart() + 1, text: element }
+            : { type: ChangeType.Insert, index: lastElement.getEnd(), text: `, ${element}` };
+    return applyChangesToString(source, [change]);
+}
+
+// The routes file with the route as the last element of the appRoutes array.
 export function withRoute(routesSource: string, route: string): string {
-    const sourceFile = ts.createSourceFile(ROUTES_FILE, routesSource, ts.ScriptTarget.Latest, true);
-    const routesArray = findRoutesArray(sourceFile);
+    const routesArray = findArray(routesSource, ROUTES_FILE, ROUTES_VARIABLE);
     if (routesArray === undefined) {
         throw new RoutesNotFoundError(`${ROUTES_FILE} has no "${ROUTES_VARIABLE}" constant set to an array literal.`);
     }
-
-    const lastRoute = routesArray.elements.at(-1);
-    const change: StringChange =
-        lastRoute === undefined
-            ? { type: ChangeType.Insert, index: routesArray.getStart() + 1, text: route }
-            : { type: ChangeType.Insert, index: lastRoute.getEnd(), text: `, ${route}` };
-    return applyChangesToString(routesSource, [change]);
+    return withElement(routesSource, routesArray, route);
 }
 
-// Creates the page of the feature and adds its lazy route to the app.
+// The accessibility spec with the path of the new page among the pages that it scans.
+function withPagePath(specSource: string, feature: string): string {
+    const pagePaths = findArray(specSource, ACCESSIBILITY_SPEC_FILE, PAGE_PATHS_VARIABLE);
+    if (pagePaths === undefined) {
+        throw new PagePathsNotFoundError(`${ACCESSIBILITY_SPEC_FILE} has no "${PAGE_PATHS_VARIABLE}" constant set to an array literal.`);
+    }
+    return withElement(specSource, pagePaths, `'/${feature}'`);
+}
+
+// Creates the page of the feature, adds its lazy route to the app and its path to the accessibility test.
 export function addPageAndRoute(tree: Tree, scope: string, feature: string): void {
     const routesSource = tree.read(ROUTES_FILE, 'utf8');
     if (routesSource === null) {
         throw new RoutesNotFoundError(`${ROUTES_FILE} does not exist; the generator adds the route of a web page to it.`);
     }
 
+    const specSource = withPagePath(tree.read(ACCESSIBILITY_SPEC_FILE, 'utf8') ?? '', feature);
+
     tree.write(joinPathFragments(PAGES_FOLDER, `${pageFileName(scope, feature)}.ts`), pageSource(scope, feature));
     tree.write(ROUTES_FILE, withRoute(routesSource, routeSource(scope, feature)));
+    tree.write(ACCESSIBILITY_SPEC_FILE, specSource);
 }
