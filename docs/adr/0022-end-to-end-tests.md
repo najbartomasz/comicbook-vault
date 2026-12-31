@@ -1,6 +1,6 @@
 ---
 status: accepted
-date: 2026-12-29
+date: 2026-12-31
 decision-makers: Tomasz Najbar
 ---
 
@@ -19,6 +19,13 @@ must never touch the real collection. What do they run against?
 * One database per test worker: rejected, each would need its own api.
 * The web app with a fake api: rejected, it skips the api and the database.
 
+For checking accessibility:
+
+* axe in these tests
+* Lighthouse CI: rejected, it gives a score and needs its own run.
+* pa11y: rejected, it needs a second browser runner.
+* Template lint rules only: rejected, they do not check the rendered page.
+
 ## Decision Outcome
 
 Chosen option: "Fresh servers and a temporary database for each run", because it
@@ -32,6 +39,8 @@ is safe and tests everything together with little setup.
   data with unique names and does not count all records.
 * **Browsers.** Chromium by default, and all of Playwright's browsers in the
   nightly run.
+* **Accessibility.** axe checks every page of the app against WCAG 2 level A and
+  AA, and a violation fails the test.
 
 ### Consequences
 
@@ -39,3 +48,9 @@ is safe and tests everything together with little setup.
 * Good, because every run also tests the migrations.
 * Bad, because every run waits for two servers to start.
 * Bad, because a test cannot expect an empty database.
+* Bad, because automated checks find only part of the accessibility problems.
+
+## More Information
+
+* 2026-12-31: The tests now check accessibility. Before, only the template lint
+  rules did.
