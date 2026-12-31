@@ -11,6 +11,11 @@
         "playwright": {
             "command": "node",
             "args": ["node_modules/@playwright/mcp/cli.js"]
+        },
+        "sonarqube": {
+            "type": "http",
+            "url": "https://api.sonarcloud.io/mcp",
+            "headers": { "SONARQUBE_READ_ONLY": "true" }
         }
     }
 }
