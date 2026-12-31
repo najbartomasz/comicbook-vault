@@ -34,3 +34,4 @@ CC0. Start a record with `/write-adr <title>`, and see
 | [0024](0024-dependency-updates.md) | Dependency updates | accepted | 2026-12-29 |
 | [0025](0025-releases.md) | Releases | accepted | 2026-12-29 |
 | [0026](0026-static-analysis-service.md) | Static analysis service | accepted | 2026-12-31 |
+| [0027](0027-unused-code-detection.md) | Unused code detection | accepted | 2026-12-31 |
