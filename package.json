@@ -57,7 +57,7 @@
         "@stryker-mutator/core": "10.1.1",
         "@stryker-mutator/vitest-runner": "10.1.1",
         "@swc-node/register": "1.12.1",
-        "@swc/core": "1.16.30",
+        "@swc/core": "1.16.31",
         "@types/better-sqlite3": "9.6.0",
         "@types/node": "26.6.12",
         "@types/supertest": "7.2.1",
