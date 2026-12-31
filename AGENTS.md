@@ -15,8 +15,9 @@ Claude Code. Do not work around it.
 - Targets: `pnpm nx show project <project>` lists a project's targets, such
   as `serve`, `e2e`, `db-generate` and `db-migrate`.
 - Check: `pnpm nx run-many -t lint typecheck test build --skipNxCache`,
-  `pnpm nx format:check` and `pnpm exec markdownlint-cli2`. This is the green
-  check before every commit. CI also runs `pnpm nx affected -t e2e` and
+  `pnpm nx format:check`, `pnpm exec markdownlint-cli2` and `pnpm exec knip`.
+  This is the green check before every commit. CI also runs
+  `pnpm nx affected -t e2e` and
   `pnpm openspec validate --all --strict`. A cached result can hide a broken
   test, so keep `--skipNxCache`. After an Nx or pnpm command writes JSON, run
   `pnpm nx format:write`.

@@ -1,0 +1,33 @@
+// Finds unused files, exports and dependencies (ADR-0027).
+{
+    "$schema": "./node_modules/knip/schema-jsonc.json",
+    // Files that a tool or a path alias reaches, not an import.
+    "entry": [
+        // The api's webpack config and the entry point that it builds.
+        "apps/api/webpack.config.mjs",
+        "apps/api/src/main.ts",
+        // The barrel of each layer is what other projects may import, also before anything does.
+        "libs/*/*/*/src/*/index.ts",
+        // The package entry of the generators.
+        "tools/archkit/src/index.ts",
+        // Named in apps/web/project.json.
+        "apps/web/proxy.config.mjs",
+        // Chosen by name in the CI workflow.
+        "commitlint.renovate.config.ts"
+    ],
+    // The configs are next to their projects, not at the root where Knip looks.
+    // Knip cannot load the Nx webpack config outside an Nx task.
+    "webpack": false,
+    "playwright": { "config": ["apps/*/playwright.config.mts"] },
+    "vitest": { "config": ["{apps,libs,tools}/**/vitest.config.mts", "vitest.mutation.config.mjs"] },
+    // A workspace that the boundary tests lint; nothing imports its files.
+    "ignore": ["tools/archkit/src/canary/fixture/**"],
+    // The language service of the Angular editor extension.
+    "ignoreDependencies": ["@angular/language-service"],
+    // Nx runs a generator through its default export, and the specs import it by name.
+    "ignoreIssues": {
+        "tools/archkit/src/generators/*/generator.ts": ["duplicates", "exports"],
+        // The config that the canary harness writes imports it, as text.
+        "eslint/module-boundaries.mjs": ["exports"]
+    }
+}

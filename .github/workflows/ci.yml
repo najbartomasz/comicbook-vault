@@ -17,6 +17,7 @@ jobs:
             - uses: ./.github/actions/setup
             - run: pnpm nx format:check
             - run: pnpm exec markdownlint-cli2
+            - run: pnpm exec knip
             - run: pnpm nx affected -t lint typecheck test build --parallel=3
     sonar:
         # A pull request from a fork gets no secrets, so it cannot be analysed.
