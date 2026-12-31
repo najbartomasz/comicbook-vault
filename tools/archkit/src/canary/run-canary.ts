@@ -54,7 +54,7 @@ const skippedRuleWarning = 'No cached ProjectGraph is available';
 
 // The workspace's ESLint config: TypeScript parsing, the Nx plugin and the real boundary rules, with the
 // feature constraints of the fixture workspace.
-export function buildEslintConfigText(boundariesModuleUrl: string): string {
+function buildEslintConfigText(boundariesModuleUrl: string): string {
     return [
         "import nx from '@nx/eslint-plugin';",
         `import { createBoundaryConfig } from ${JSON.stringify(boundariesModuleUrl)};`,

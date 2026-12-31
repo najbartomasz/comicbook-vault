@@ -5,7 +5,7 @@ import { cleanupOpenApiDoc } from 'nestjs-zod';
 export const globalPrefix = 'api';
 
 // The version of the api contract that clients rely on, raised on purpose when the api changes in a way that breaks them.
-export const apiVersion = '1';
+const apiVersion = '1';
 
 export function configureApp(app: INestApplication): void {
     app.setGlobalPrefix(globalPrefix);

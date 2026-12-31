@@ -10,7 +10,7 @@ import { CONFIG, type Config } from './config';
 const SQLITE = Symbol('SQLITE');
 
 @Injectable()
-export class DatabaseLifecycle implements OnApplicationShutdown {
+class DatabaseLifecycle implements OnApplicationShutdown {
     constructor(@Inject(SQLITE) private readonly sqlite: BetterSqlite3.Database) {}
 
     onApplicationShutdown(): void {

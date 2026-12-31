@@ -1,27 +1,27 @@
 import { applyChangesToString, ChangeType, joinPathFragments, type StringChange, type Tree } from '@nx/devkit';
 import * as ts from 'typescript';
 
-export const ROUTES_FILE = 'apps/web/src/app/app.routes.ts';
+const ROUTES_FILE = 'apps/web/src/app/app.routes.ts';
 const PAGES_FOLDER = 'apps/web/src/app/pages';
 const ROUTES_VARIABLE = 'appRoutes';
 
 // Expected failures of the page step, as opposed to bugs: the app is not in the shape the generator relies on.
-export class RoutesNotFoundError extends Error {}
+class RoutesNotFoundError extends Error {}
 
 const capitalize = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 // collection + test-feature gives CollectionTestFeaturePage
-export function pageClassName(scope: string, feature: string): string {
+function pageClassName(scope: string, feature: string): string {
     const words = [...scope.split('-'), ...feature.split('-')];
     return `${words.map((word) => capitalize(word)).join('')}Page`;
 }
 
-export function pageFileName(scope: string, feature: string): string {
+function pageFileName(scope: string, feature: string): string {
     return `${scope}-${feature}.page`;
 }
 
 // An empty composition page. The template is empty on purpose: what a page binds comes with the feature's own work.
-export function pageSource(scope: string, feature: string): string {
+function pageSource(scope: string, feature: string): string {
     return [
         `// A page holds no logic: it puts the components of the ${scope}-${feature} feature together and navigates (ADR-0011).`,
         "import { ChangeDetectionStrategy, Component } from '@angular/core';",
@@ -36,7 +36,7 @@ export function pageSource(scope: string, feature: string): string {
 }
 
 // The lazy route to the page. The path is a placeholder: URLs belong to the app, so it is edited by hand.
-export function routeSource(scope: string, feature: string): string {
+function routeSource(scope: string, feature: string): string {
     return `{ path: '${feature}', loadComponent: () => import('./pages/${pageFileName(scope, feature)}') }`;
 }
 

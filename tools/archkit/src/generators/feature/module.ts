@@ -1,28 +1,28 @@
 import { applyChangesToString, ChangeType, joinPathFragments, type StringChange, type Tree } from '@nx/devkit';
 import * as ts from 'typescript';
 
-export const APP_MODULE_FILE = 'apps/api/src/app/app.module.ts';
+const APP_MODULE_FILE = 'apps/api/src/app/app.module.ts';
 const APP_MODULE_CLASS = 'AppModule';
 
 // Expected failures of the module step, as opposed to bugs: the app is not in the shape the generator relies on.
-export class AppModuleNotFoundError extends Error {}
+class AppModuleNotFoundError extends Error {}
 
 const capitalize = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 // test-feature gives TestFeatureModule
-export function moduleClassName(feature: string): string {
+function moduleClassName(feature: string): string {
     return `${feature
         .split('-')
         .map((word) => capitalize(word))
         .join('')}Module`;
 }
 
-export function moduleSource(feature: string): string {
+function moduleSource(feature: string): string {
     return ["import { Module } from '@nestjs/common';", '', '@Module({})', `export class ${moduleClassName(feature)} {}`, ''].join('\n');
 }
 
 // The spec compiles a testing module that imports the class. Without it the module is an untested file.
-export function moduleSpecSource(feature: string): string {
+function moduleSpecSource(feature: string): string {
     const className = moduleClassName(feature);
     return [
         "import { Test } from '@nestjs/testing';",
