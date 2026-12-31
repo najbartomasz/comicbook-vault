@@ -53,7 +53,7 @@ describe('findFormatProblems', () => {
 
     test('ignores headings inside a code block', () => {
         // Given
-        const record = `${REAL_RECORD}\n## More Information\n\n\`\`\`markdown\n## Notes\n\`\`\`\n`;
+        const record = `${REAL_RECORD}\n\`\`\`markdown\n## Notes\n\`\`\`\n`;
 
         // When
         const problems = findFormatProblems(record);

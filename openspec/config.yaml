@@ -22,9 +22,9 @@ rules:
           names.
     design:
         - A decision that is cross-cutting or hard to reverse, or that adds,
-          replaces or removes a tool or framework, needs a task to write an ADR
-          and to update this config.yaml and AGENTS.md in the same change where
-          they name or repeat it. (ADR-0001, ADR-0006)
+          replaces or removes a tool or framework, needs a task to write or
+          change an ADR and to update this config.yaml and AGENTS.md in the same
+          change where they name or repeat it. (ADR-0001, ADR-0006)
     tasks:
         - Name each task's target, as <side>/<scope>/<feature>/<layer> or the
           path of the app or tool, so it is clear where the change lands.

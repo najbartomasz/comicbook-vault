@@ -8,11 +8,11 @@ CC0. Start a record with `/write-adr <title>`, and see
 
 | # | Title | Status | Date |
 | --- | --- | --- | --- |
-| [0001](0001-decision-records.md) | Decision records | accepted | 2026-12-29 |
+| [0001](0001-decision-records.md) | Decision records | accepted | 2026-12-31 |
 | [0002](0002-commit-messages.md) | Commit messages | accepted | 2026-12-29 |
 | [0003](0003-commit-hooks.md) | Commit hooks | accepted | 2026-12-29 |
 | [0004](0004-trunk-based-development.md) | Trunk-based development | accepted | 2026-12-29 |
-| [0005](0005-ai-tool-neutrality.md) | AI tool neutrality | accepted | 2026-12-29 |
+| [0005](0005-ai-tool-neutrality.md) | AI tool neutrality | accepted | 2026-12-31 |
 | [0006](0006-spec-driven-development.md) | Spec-driven development | accepted | 2026-12-29 |
 | [0007](0007-tdd-approval-gate.md) | TDD approval gate | accepted | 2026-12-29 |
 | [0008](0008-nx-and-pnpm.md) | Nx and pnpm | accepted | 2026-12-29 |
