@@ -16,11 +16,17 @@ export default {
                     !/^\w*(?:\([^)]*\))?!: /.test(header ?? '') || /^BREAKING[ -]CHANGE: \S/m.test(footer ?? ''),
                     '"!" requires a "BREAKING CHANGE: ..." footer',
                 ],
+                // GitHub lists every co-author as a contributor of the repository
+                'no-ai-co-author': ({ raw }) => [
+                    !/^co-authored-by:.*(?:claude|anthropic)/im.test(raw ?? ''),
+                    'an AI tool must not be named as a co-author',
+                ],
             },
         },
     ],
     rules: {
         'breaking-change-footer': [RuleConfigSeverity.Error, 'always'],
+        'no-ai-co-author': [RuleConfigSeverity.Error, 'always'],
         'scope-empty': [RuleConfigSeverity.Error, 'never'],
         'scope-enum': [RuleConfigSeverity.Error, 'always', computeCommitScopes(import.meta.dirname, FIXED_SCOPES)],
         // ADR-0002: a short description and a required body; the lengths are set here
