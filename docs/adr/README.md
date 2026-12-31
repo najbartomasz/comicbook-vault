@@ -29,7 +29,7 @@ CC0. Start a record with `/write-adr <title>`, and see
 | [0019](0019-browser-tests.md) | Browser tests | accepted | 2026-12-29 |
 | [0020](0020-coverage.md) | Coverage | accepted | 2026-12-29 |
 | [0021](0021-mutation-testing.md) | Mutation testing | accepted | 2026-12-29 |
-| [0022](0022-end-to-end-tests.md) | End-to-end tests | accepted | 2026-12-29 |
+| [0022](0022-end-to-end-tests.md) | End-to-end tests | accepted | 2026-12-31 |
 | [0023](0023-continuous-integration.md) | Continuous integration | accepted | 2026-12-29 |
 | [0024](0024-dependency-updates.md) | Dependency updates | accepted | 2026-12-29 |
 | [0025](0025-releases.md) | Releases | accepted | 2026-12-29 |
