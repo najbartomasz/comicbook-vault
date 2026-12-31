@@ -30,7 +30,7 @@ describe('layer generator', { timeout: 30_000 }, () => {
         for (const side of ['web', 'api', 'common']) {
             tree.write(`tsconfig.${side}.json`, JSON.stringify({ extends: './tsconfig.base.json' }));
         }
-        for (const file of ['apps/web/src/app/app.routes.ts', 'apps/api/src/app/app.module.ts']) {
+        for (const file of ['apps/web/src/app/app.routes.ts', 'apps/web-e2e/src/accessibility.spec.ts', 'apps/api/src/app/app.module.ts']) {
             tree.write(file, readRepositoryFile(file));
         }
 
