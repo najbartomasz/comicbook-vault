@@ -8,15 +8,18 @@ It is also a place to practice spec-driven development, ADRs and TDD.
 ## Commands
 
 Run everything from the repository root. Use `pnpm nx …` for project
-targets and `pnpm exec <tool>` for any other binary. Never install a tool
-globally.
+targets and `pnpm exec <tool>` for any other binary.
+`.claude/settings.json` blocks or prompts for risky commands and edits in
+Claude Code. Do not work around it.
 
 - Targets: `pnpm nx show project <project>` lists a project's targets, such
   as `serve`, `e2e`, `db-generate` and `db-migrate`.
-- Check: `pnpm nx run-many -t lint typecheck test build`,
+- Check: `pnpm nx run-many -t lint typecheck test build --skipNxCache`,
   `pnpm nx format:check` and `pnpm exec markdownlint-cli2`. This is the green
   check before every commit. CI also runs `pnpm nx affected -t e2e` and
-  `pnpm openspec validate --all --strict`.
+  `pnpm openspec validate --all --strict`. A cached result can hide a broken
+  test, so keep `--skipNxCache`. After an Nx or pnpm command writes JSON, run
+  `pnpm nx format:write`.
 - Mutation testing: `pnpm run mutate`.
 - OpenSpec: `pnpm openspec <command>`. The skills it generates say
   `openspec …`, but that is not on the PATH. The script runs the pinned CLI
@@ -84,22 +87,25 @@ Follow `docs/adr/0002-commit-messages.md`:
   `main` through a pull request. The squash commit is the PR title plus the
   PR body, so both follow the same rules. Create it with
   `gh pr create --body-file <file>`.
-- Add no `Co-Authored-By` trailer and no tool attribution to commits or PRs.
+- CI lints the PR title plus body, so check both before handing them over:
+  ```bash
+  printf '%s\n\n%s\n' '<title>' "$(cat tmp/pr-body.md)" | pnpm exec commitlint
+  ```
 
 ## Git handover
 
-The agent runs git itself, except `git add`, `git commit` and `git push`,
-and anything that rewrites history. For those it hands the lines to the
-maintainer:
+The agent runs git itself, except `git add`, `git commit` and `git push`.
+For those, and for opening or changing a PR, it hands the lines to the
+maintainer. Commands that create commits or rewrite history, such as
+`git rebase`, run only when the maintainer approves them.
 
 - Write the message to `tmp/commit-msg.txt` and check it first with
   `pnpm exec commitlint < tmp/commit-msg.txt`.
 - Hand over only these lines, in this order: one `git add <path>` per path
   (never several paths on a line, never `git add .`),
   `git commit -F tmp/commit-msg.txt`, `rm tmp/commit-msg.txt`, and the push
-  lines. No `cd`: the maintainer runs them from the repository root.
-- A `gh` command that changes something, such as opening or merging a PR,
-  needs the maintainer's explicit go.
+  lines, then the `gh pr` lines. No `cd`: the maintainer runs them from the
+  repository root.
 
 ## Code style
 
@@ -113,9 +119,20 @@ maintainer:
 - Specs import `describe`, `it`, `expect` and `vi` from `vitest`, except the
   `tools/*.spec.mjs` files, which use `node:test`, and the end-to-end specs,
   which import `test` and `expect` from `@playwright/test`. There are no
-  globals. Name a spec after what it tests, never `index.spec.ts`. Label its blocks
-  `// Given`, `// When` and `// Then`. Tests of tooling that reads repository
-  files run on copies of the real files.
+  globals. Name a spec after what it tests, never `index.spec.ts`. Label its
+  blocks `// Given`, `// When` and `// Then`. Tests of tooling that reads
+  repository files run on copies of the real files.
+- Scripts take the clock as a parameter, use `map`, `toSorted`, `toSpliced` or
+  spread instead of mutation, name repeated strings as constants, give each
+  function whose name does not say it all a short doc comment and throw a
+  small `Error` subclass for expected failures. Ask before turning a script
+  into an Nx project or a generator.
+- Generator templates follow the spec rules too. A barrel test is
+  `<folder>.spec.ts`. Use `// When, Then` for a call inside `assert.throws`,
+  leave out a label that has no block, and never reshape code to fit a label.
+  Names fixed from outside, such as CLI flags, stay as they are. Stand in only
+  for what the tool does not read, and declare a class that one test uses
+  inside that test.
 
 ## Scope of changes
 
@@ -124,15 +141,17 @@ maintainer:
   it does.
 - Add config and dependencies only together with the tool that uses them.
   Offer an extra in one line, and drop it if it is declined.
+- A commit that adds a tool, framework, language or file type adds its VS
+  Code extension to `.vscode/extensions.json`, and the handover says so or why
+  none is needed. If the publisher has no verified badge on the Marketplace,
+  ask the maintainer first.
 - Nothing committed may assume Windows or Linux: no `cmd /c`, no shell-only
   syntax in scripts or configs. CI runs on Linux and Windows.
 
-## Generated files, do not edit
+## Generated files
 
-- `.agents/skills/` and `.claude/skills/openspec*`, written by
-  `openspec init` in the `prepare` script on every install and git-ignored.
-- `apps/api/migrations/**`: edit the schema, then run `db-generate`.
-- `CHANGELOG.md`.
+Never edit them by hand. To change `apps/api/migrations/**`, edit the schema,
+then run `db-generate`.
 
 ## Dependency upgrades
 
@@ -157,9 +176,11 @@ global install and works on every system.
 
 Decisions live in `docs/adr/`, and the rules for writing them are in
 `docs/adr/0001-decision-records.md`.
-Accepted ADRs are never rewritten. The only edits are the status line when a
-new ADR supersedes them, a link to a new ADR that changes a part of them, and
-editorial edits, which the pull request names as such.
+To change an accepted ADR, propose the change and edit only after the
+maintainer agrees. Update the code, configuration, this file,
+`openspec/config.yaml` and the other ADRs that the change affects with it,
+never later, and add the dated line that ADR-0001 asks for. If the existing
+code is not to be migrated, propose a new ADR for new code only instead.
 Where this file or `openspec/config.yaml` disagrees with an accepted ADR, the
 ADR wins: report the difference. A new ADR updates both files in the same
 change where they name or repeat its decision. Do not copy a rule from an ADR
@@ -172,5 +193,4 @@ hand until it is accepted.
 - Commit secrets.
 - Commit files under `data/`.
 - Skip the hooks with `--no-verify`.
-- Edit an accepted ADR beyond the status line, a link to a later ADR and
-  editorial edits.
+- Change the decision of an accepted ADR without the maintainer's agreement.
