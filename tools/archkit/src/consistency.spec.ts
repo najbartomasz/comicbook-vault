@@ -74,6 +74,20 @@ describe('findInconsistencies', () => {
         expect(problems).toEqual(['feature:core-types has no entry in eslint/feature-constraints.json']);
     });
 
+    it('reports several features without a constraint in alphabetical order', () => {
+        // Given two features in reverse order and no constraints
+        const libraries = [libraryAt('libs/web/collection/b', ['domain']), libraryAt('libs/web/collection/a', ['domain'])];
+
+        // When
+        const problems = findInconsistencies(workspaceOf(libraries, { featureConstraints: [] }));
+
+        // Then
+        expect(problems).toEqual([
+            'feature:collection-a has no entry in eslint/feature-constraints.json',
+            'feature:collection-b has no entry in eslint/feature-constraints.json',
+        ]);
+    });
+
     it.each([
         ['has no side tag', ['scope:collection', 'feature:collection-a'], 'must have exactly one "side:" tag, found 0'],
         [
