@@ -163,14 +163,16 @@ then run `db-generate`.
 
 ## MCP servers
 
-`.mcp.json` configures three servers, which Claude Code and VS Code both
-read. Each runs from the pinned dev dependency with `node`, so it needs no
-global install and works on every system.
+`.mcp.json` configures four servers, which Claude Code and VS Code both
+read. None needs a global install, and all work on every system. Three run
+from a pinned dev dependency with `node`.
 
 - `nx-mcp`: the Nx workspace, its projects and targets.
 - `angular-cli`: Angular documentation and best practices. It finds no
   projects, because Nx workspaces have no `angular.json`.
 - `playwright`: browser automation for checking the running app.
+- `sonarqube`: issues and quality gate from SonarQube Cloud, read-only. Sonar
+  hosts it, and each user signs in with OAuth.
 
 ## Decisions
 

@@ -39,8 +39,9 @@ itself, and settings apply even when an agent forgets a rule.
   only wiring for its tool. A skill in it may call a script, but it decides
   nothing.
 * **MCP servers.** `.mcp.json` configures them for every tool that reads it.
-  Each server is a pinned dev dependency that is started with `node`, so it
-  needs no global install and works on every system.
+  Each server is either a pinned dev dependency that is started with `node`, or
+  a server hosted by the vendor of a service that the project uses. Neither
+  needs a global install, and both work on every system.
 
 ### Consequences
 
@@ -54,8 +55,12 @@ itself, and settings apply even when an agent forgets a rule.
   full list of the guardrails.
 * Bad, because an upgrade of an MCP server can move the file that `.mcp.json`
   starts.
+* Bad, because a hosted server cannot be pinned, so its tools can change without
+  a commit.
 
 ## More Information
 
 * 2026-12-31: Tool folders may now hold guardrails. Before, they held no rules,
   but a written rule alone can be forgotten or misread.
+* 2026-12-31: A vendor-hosted server is now allowed. Before, every server was a
+  pinned dev dependency, which the SonarQube server is not.
