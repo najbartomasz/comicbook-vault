@@ -7,6 +7,7 @@
 // docs/adr/0001-decision-records.md.
 //
 // Usage: node tools/new-adr.mjs <title> [--stdin] [--dir <folder>]
+// The folder of --dir has to be inside the folder the script is run from.
 // Tests: node --test tools/new-adr.spec.mjs
 //
 // The decisions are made by pure functions that only turn values into new
@@ -323,6 +324,19 @@ function parseJson(jsonText) {
 }
 
 /**
+The real path of `folder`, or a Refusal when it is outside `baseFolder`. An
+agent may run the script without asking, so it must not write anywhere else.
+*/
+function resolveFolderInside(baseFolder, folder) {
+    const realBaseFolder = fs.realpathSync(baseFolder);
+    const realFolder = fs.realpathSync(folder);
+    if (realFolder !== realBaseFolder && !realFolder.startsWith(realBaseFolder + path.sep)) {
+        throw new Refusal('--dir must be inside the current folder');
+    }
+    return realFolder;
+}
+
+/**
 Runs the command line and returns the exit code. A Refusal, a file-system
 error (ENOENT, EACCES) and an argument error all carry a message the user
 can act on, so they are shown as one line. Anything else is a bug and keeps
@@ -333,7 +347,7 @@ function runCli(commandLineArguments) {
         const { values, positionals } = parseArgs({
             args: commandLineArguments,
             options: {
-                dir: { type: 'string', default: DEFAULT_ADR_FOLDER },
+                dir: { type: 'string' },
                 stdin: { type: 'boolean', default: false },
             },
             allowPositionals: true,
@@ -343,7 +357,8 @@ function runCli(commandLineArguments) {
             return 1;
         }
         const sections = values.stdin ? parseText(fs.readFileSync(0, 'utf8')) : {};
-        console.log(createAdr(values.dir, positionals.join(' '), new Date(), sections));
+        const adrFolder = values.dir === undefined ? DEFAULT_ADR_FOLDER : resolveFolderInside(process.cwd(), values.dir);
+        console.log(createAdr(adrFolder, positionals.join(' '), new Date(), sections));
         return 0;
     } catch (error) {
         const isActionable = error instanceof Refusal || typeof error.code === 'string';

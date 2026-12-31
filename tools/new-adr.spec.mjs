@@ -118,10 +118,12 @@ function snapshotFolder(folder) {
 }
 
 /**
-Runs the script as a command, the way the skill will.
+Runs the script as a command, the way the skill will. It runs from the
+system temp folder, which holds the throwaway ADR folders.
 */
 function runScript(...commandLineArguments) {
     return spawnSync(process.execPath, [SCRIPT_PATH, ...commandLineArguments], {
+        cwd: os.tmpdir(),
         encoding: 'utf8',
     });
 }
@@ -131,6 +133,7 @@ Runs the script as a command with `standardInput` on its standard input.
 */
 function runScriptWithInput(standardInput, ...commandLineArguments) {
     return spawnSync(process.execPath, [SCRIPT_PATH, ...commandLineArguments], {
+        cwd: os.tmpdir(),
         encoding: 'utf8',
         input: standardInput,
     });
@@ -141,6 +144,7 @@ Runs the script as a command, after loading a module that breaks something.
 */
 function runScriptWithPreload(preloadPath, ...commandLineArguments) {
     return spawnSync(process.execPath, ['--import', pathToFileURL(preloadPath).href, SCRIPT_PATH, ...commandLineArguments], {
+        cwd: os.tmpdir(),
         encoding: 'utf8',
     });
 }
@@ -736,6 +740,24 @@ describe('the command line', () => {
         assert.equal(commandResult.status, 1);
         assert.match(commandResult.stderr, /^error: ENOENT: no such file or directory/m);
         assert.doesNotMatch(commandResult.stderr, /^[ \t]+at /m);
+    });
+
+    test('refuses a --dir outside the folder it is run from, and writes nothing', (testContext) => {
+        // Given
+        const adrFolder = createAdrFolder(testContext);
+        const otherFolder = createTemporaryFolder(testContext);
+        const filesBefore = snapshotFolder(adrFolder);
+
+        // When
+        const commandResult = spawnSync(process.execPath, [SCRIPT_PATH, 'Commit message convention', '--dir', adrFolder], {
+            cwd: otherFolder,
+            encoding: 'utf8',
+        });
+
+        // Then
+        assert.equal(commandResult.status, 1);
+        assert.match(commandResult.stderr, /^error: --dir must be inside the current folder/m);
+        assert.deepEqual(snapshotFolder(adrFolder), filesBefore);
     });
 
     test('shows an unknown option as a one-line error and writes nothing', (testContext) => {
