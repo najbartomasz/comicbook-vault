@@ -221,8 +221,8 @@ importers:
         specifier: 24.1.1
         version: 24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.31)(@swc/types@0.1.28)(supports-color@8.1.1)(typescript@6.0.3))(@swc/core@1.16.31)(typescript@6.0.3)
       nx-mcp:
-        specifier: 0.25.4
-        version: 0.25.4
+        specifier: 0.25.5
+        version: 0.25.5
       playwright:
         specifier: 1.66.1
         version: 1.66.1
@@ -6879,8 +6879,8 @@ packages:
     resolution: {integrity: sha512-GX0gsdbGVCgnRgbeGaubfjpBXyYRWOOCVeYh08bSQvDZqxz5ndXs1OTfAt/h36G1xvI94YIspsI0sVFqAV9+RQ==}
     engines: {node: '>=20.19.0'}
 
-  nx-mcp@0.25.4:
-    resolution: {integrity: sha512-YWQQwV7QTWNggJsaNN6IXDMO5HnP+No6ieQlNKrGQ5GyxW+oOxQWEMHEVJwTH5rTtPPSRuhg+3UNz56QcGd73Q==}
+  nx-mcp@0.25.5:
+    resolution: {integrity: sha512-NvJ3Sr0dMsRHJR1B1wDgPPRY0YQTM6GGxexr9+Vfl/WP7hFXPH1xtA0t8urvuTdeYi/BYBD26aj7toAbtDaf3g==}
     hasBin: true
 
   nx@24.1.1:
@@ -15547,7 +15547,7 @@ snapshots:
     dependencies:
       boolbase: 2.0.0
 
-  nx-mcp@0.25.4: {}
+  nx-mcp@0.25.5: {}
 
   nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.31)(@swc/types@0.1.28)(supports-color@8.1.1)(typescript@6.0.3))(@swc/core@1.16.31)(typescript@6.0.3):
     dependencies:
