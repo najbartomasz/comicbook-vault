@@ -52,7 +52,7 @@
         "@nx/vitest": "24.1.1",
         "@nx/web": "24.1.1",
         "@nx/webpack": "24.1.1",
-        "@playwright/mcp": "0.0.87",
+        "@playwright/mcp": "0.0.88",
         "@playwright/test": "1.66.1",
         "@schematics/angular": "22.3.2",
         "@stryker-mutator/core": "10.1.1",
